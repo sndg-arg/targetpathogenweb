@@ -158,8 +158,19 @@
         margin-bottom: var(--tp-space-3);
     }
 
+    .section-head > div:first-child:not(.section-tools) {
+        flex: 1 1 12rem;
+    }
+
     .section-tools {
+        flex: 0 1 auto;
         width: auto;
+        max-width: 100%;
+    }
+
+    /* A search field in the tools takes its own full line. */
+    .section-tools:has(input) {
+        flex: 1 1 100%;
     }
 
     .section-head h2,
