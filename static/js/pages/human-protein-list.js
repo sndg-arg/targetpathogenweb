@@ -161,7 +161,7 @@
 
     function applyHidden(hidden) {
         styleEl.textContent = hidden.map(function (name) {
-            return '#human-proteins-table [data-col="' + name + '"]{display:none}';
+            return '#human-proteins-table [data-col="' + name + '"]{display:none !important}';
         }).join("\n");
         if (meta) meta.textContent = (rows.length - hidden.length) + " " + meta.dataset.label;
         markRows(hidden);

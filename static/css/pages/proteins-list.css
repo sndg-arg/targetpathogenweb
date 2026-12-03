@@ -3760,7 +3760,7 @@ body.is-resizing-column * {
     /* ── Proteins as a list of cards: accession and gene on the head
        line, the description, then the evidence as label / value lines.
        A hairline between proteins; the whole card opens the protein. ── */
-    .proteins-page #proteins_table,
+    .proteins-page :is(#proteins_table, #human-proteins-table),
     .proteins-page .table-wrap.tp-table-shell,
     .proteins-page .table-wrap .tp-table-shell__scroll {
         display: block;
@@ -3779,15 +3779,15 @@ body.is-resizing-column * {
         margin-inline: calc(-1 * var(--tp-space-4));
     }
 
-    .proteins-page #proteins_table thead {
+    .proteins-page :is(#proteins_table, #human-proteins-table) thead {
         display: none;
     }
 
-    .proteins-page #proteins_table tbody {
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody {
         display: block;
     }
 
-    .proteins-page #proteins_table tbody tr.protein-row {
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row {
         position: relative;
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
@@ -3798,12 +3798,12 @@ body.is-resizing-column * {
         box-shadow: none;
     }
 
-    .proteins-page #proteins_table tbody tr.protein-row:active {
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row:active {
         background: var(--tp-color-surface-soft);
     }
 
     /* Evidence line: label left, value right. */
-    .proteins-page #proteins_table tbody tr.protein-row > td {
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td {
         position: static;
         display: flex;
         grid-column: 1 / -1;
@@ -3823,7 +3823,7 @@ body.is-resizing-column * {
         white-space: normal;
     }
 
-    .proteins-page #proteins_table tbody tr.protein-row > td[data-label]::before {
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td[data-label]::before {
         content: attr(data-label);
         flex: 1 1 auto;
         min-width: 0;
@@ -3837,37 +3837,37 @@ body.is-resizing-column * {
         white-space: nowrap;
     }
 
-    .proteins-page #proteins_table tbody tr.protein-row > td > * {
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td > * {
         flex: 0 0 auto;
     }
 
-    .proteins-page #proteins_table tbody tr.protein-row > td.rank-col {
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td.rank-col {
         display: none;
     }
 
     /* Head line: accession left, gene right. */
-    .proteins-page #proteins_table tbody tr.protein-row > td.acc-col {
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td.acc-col {
         grid-column: 1;
         grid-row: 1;
     }
 
-    .proteins-page #proteins_table tbody tr.protein-row > td.acc-col a {
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td.acc-col a {
         font-size: var(--tp-font-size-md);
     }
 
     /* The accession link covers the card; links inside it stay on top. */
-    .proteins-page #proteins_table tbody tr.protein-row > td.acc-col a::after {
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td.acc-col a::after {
         content: "";
         position: absolute;
         inset: 0;
     }
 
-    .proteins-page #proteins_table tbody tr.protein-row > td:not(.acc-col) a {
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td:not(.acc-col) a {
         position: relative;
         z-index: 1;
     }
 
-    .proteins-page #proteins_table tbody tr.protein-row > td.gene-col {
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td.gene-col {
         display: block;
         grid-column: 2;
         grid-row: 1;
@@ -3880,11 +3880,11 @@ body.is-resizing-column * {
     }
 
     /* A gene that just repeats the locus tag says nothing new. */
-    .proteins-page #proteins_table tbody tr.protein-row > td.gene-col--same {
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td.gene-col--same {
         display: none;
     }
 
-    .proteins-page #proteins_table tbody tr.protein-row > td.desc-col {
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td.desc-col {
         display: -webkit-box;
         grid-row: 2;
         margin: calc(-1 * var(--tp-space-1)) 0 var(--tp-space-2);
@@ -3897,13 +3897,13 @@ body.is-resizing-column * {
     }
 
     /* Empty annotations are left out; the rest wrap on the right. */
-    .proteins-page #proteins_table tbody tr.protein-row > td[data-col="ec"]:has(> .annotation-empty),
-    .proteins-page #proteins_table tbody tr.protein-row > td[data-col="go"]:has(> .annotation-empty),
-    .proteins-page #proteins_table tbody tr.protein-row > td[data-col="identical-in"]:has(> .annotation-empty) {
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td[data-col="ec"]:has(> .annotation-empty),
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td[data-col="go"]:has(> .annotation-empty),
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td[data-col="identical-in"]:has(> .annotation-empty) {
         display: none;
     }
 
-    .proteins-page #proteins_table tbody tr.protein-row > td > .annotation-cell {
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td > .annotation-cell {
         flex: 0 1 auto;
         flex-wrap: wrap;
         justify-content: flex-end;
@@ -3912,16 +3912,16 @@ body.is-resizing-column * {
 
     /* The toned chip already says it; no bars in a card. Hover tooltips
        have no hover here and would widen the page. */
-    .proteins-page #proteins_table .protein-metric-bar,
-    .proteins-page #proteins_table .cell-tooltip {
+    .proteins-page :is(#proteins_table, #human-proteins-table) .protein-metric-bar,
+    .proteins-page :is(#proteins_table, #human-proteins-table) .cell-tooltip {
         display: none;
     }
 
-    .proteins-page #proteins_table .protein-table-empty-note {
+    .proteins-page :is(#proteins_table, #human-proteins-table) .protein-table-empty-note {
         padding: var(--tp-space-6) var(--tp-space-4);
     }
 
-    .proteins-page #proteins_table tbody tr:not(.protein-row) td {
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr:not(.protein-row) td {
         display: block;
         padding: 0;
         border: 0;
