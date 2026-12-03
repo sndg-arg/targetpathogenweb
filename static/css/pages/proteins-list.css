@@ -3643,6 +3643,17 @@ body.is-resizing-column * {
         display: none;
     }
 
+    /* The handle drags with a finger (proteins-list.js), not the page. */
+    .columns-drag-handle {
+        touch-action: none;
+    }
+
+    /* "Name this selection…" already says it: the label only cost the
+       criteria list a line. */
+    .filter-presets-save-label {
+        display: none;
+    }
+
     .drawer-advanced-link {
         display: flex;
         align-items: center;

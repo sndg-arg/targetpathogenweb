@@ -1200,6 +1200,37 @@ function jsloaded() {
             syncAllColumnRows();
         });
 
+        // A finger never starts native drag-and-drop, so on touch the handle
+        // drags the row itself (a mouse keeps the native drag above).
+        columnsVisibleList.addEventListener("pointerdown", function (event) {
+            if (event.pointerType === "mouse") return;
+            const handle = event.target.closest("[data-columns-drag-handle]");
+            const row = handle ? handle.closest("[data-column-row]") : null;
+            if (!row || row.getAttribute("data-selected") !== "true") return;
+            event.preventDefault();
+            row.classList.add("is-dragging");
+            function onMove(moveEvent) {
+                if (moveEvent.pointerId !== event.pointerId) return;
+                const afterElement = getDragAfterElement(columnsVisibleList, moveEvent.clientY);
+                if (!afterElement) {
+                    columnsVisibleList.appendChild(row);
+                } else if (afterElement !== row) {
+                    columnsVisibleList.insertBefore(row, afterElement);
+                }
+            }
+            function onEnd(endEvent) {
+                if (endEvent.pointerId !== event.pointerId) return;
+                document.removeEventListener("pointermove", onMove);
+                document.removeEventListener("pointerup", onEnd);
+                document.removeEventListener("pointercancel", onEnd);
+                row.classList.remove("is-dragging");
+                syncAllColumnRows();
+            }
+            document.addEventListener("pointermove", onMove);
+            document.addEventListener("pointerup", onEnd);
+            document.addEventListener("pointercancel", onEnd);
+        });
+
         columnsVisibleList.addEventListener("dragover", function (event) {
             if (!draggedColumnRow) return;
             event.preventDefault();
