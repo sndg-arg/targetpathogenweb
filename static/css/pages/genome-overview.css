@@ -505,6 +505,143 @@
     text-decoration: underline;
 }
 
+/* Phones: the hero facts as a two-column list, the secondary actions as
+   one wrapping row, the hint dropped (the button says it). */
+@media (max-width: 720px) {
+    .genome-hero .hero-chip-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--tp-space-3);
+        margin-top: var(--tp-space-4);
+    }
+
+    .genome-hero .hero-chip.tp-chip {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        color: var(--tp-color-text-primary);
+        font-size: var(--tp-font-size-sm);
+        white-space: normal;
+    }
+
+    .genome-hero .hero-chip strong {
+        color: var(--tp-color-text-muted);
+        font-size: var(--tp-font-size-2xs);
+        font-weight: 400;
+    }
+
+    .genome-hero-actions-hint {
+        display: none;
+    }
+
+    .genome-hero-actions--secondary {
+        margin-top: var(--tp-space-2);
+    }
+
+    .genome-hero-actions--secondary .btn.tp-btn,
+    .genome-blast-group {
+        min-height: var(--tp-ui-control-height);
+    }
+
+    .genome-blast-group-option {
+        min-height: 32px;
+        padding: 0 var(--tp-space-2);
+    }
+
+    /* BLAST as one full-width segmented row. */
+    .genome-blast-group {
+        flex: 1 1 100%;
+    }
+
+    .genome-blast-group-option {
+        flex: 1 1 0;
+    }
+
+    .genome-blast-group-label {
+        margin-right: var(--tp-space-1);
+    }
+
+    /* Funnel: label and count on a line, the bar under them from the left. */
+    .landscape-funnel-link {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--tp-space-1) var(--tp-space-3);
+        padding: var(--tp-space-2) 0;
+    }
+
+    .landscape-funnel-track {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        justify-content: flex-start;
+        height: 8px;
+    }
+
+    .landscape-funnel-fill {
+        transform-origin: left center;
+    }
+
+    /* Evidence: one block per kind, hairlines between, no boxes. */
+    .evidence-grid {
+        gap: 0;
+    }
+
+    .evidence-card {
+        padding: var(--tp-space-4) 0;
+        border: 0;
+        border-top: 1px solid var(--tp-color-border-soft);
+        border-radius: 0;
+        background: none;
+    }
+
+    /* Rankings: unboxed sections, the targets as hairline rows. */
+    .genome-targets-wrap {
+        gap: 0;
+        margin-inline: 0;
+    }
+
+    .genome-card--ranking,
+    .genome-card--ranking-secondary {
+        border: 0;
+        border-radius: 0;
+        background: none;
+    }
+
+    .genome-card--ranking + .genome-card--ranking {
+        border-top: 1px solid var(--tp-color-border-soft);
+    }
+
+    .targets-list {
+        gap: 0;
+        margin-inline: calc(-1 * var(--tp-space-4));
+    }
+
+    .targets-item,
+    .targets-item:hover,
+    .targets-item:focus-within {
+        border: 0;
+        border-top: 1px solid var(--tp-color-border-soft);
+        border-radius: 0;
+        transform: none;
+    }
+
+    .targets-item:last-child {
+        border-bottom: 1px solid var(--tp-color-border-soft);
+    }
+
+    .targets-link {
+        padding: var(--tp-space-4);
+    }
+
+    .targets-link:active {
+        background: var(--tp-color-surface-soft);
+    }
+}
+
 @media (max-width: 720px) {
     .targets-row-top {
         flex-direction: column;

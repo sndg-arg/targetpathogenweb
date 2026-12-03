@@ -669,3 +669,54 @@ body.pipeline-info-open {
 @media (max-width: 640px) {
     .home-about-grid { grid-template-columns: 1fr; }
 }
+
+/* Phones: sections split by hairlines on the shell's inset; the method
+   cards become one list. */
+@media (max-width: 720px) {
+    .home-page > section ~ section {
+        margin-top: 0;
+        border-top: 1px solid var(--tp-color-border-soft);
+    }
+
+    .home-panel,
+    .home-post,
+    .home-workspace {
+        padding: var(--tp-space-6) 0;
+    }
+
+    .home-hero-actions {
+        gap: var(--tp-space-4);
+        width: 100%;
+    }
+
+    .home-hero-link {
+        min-height: 32px;
+    }
+
+    .home-about-lead {
+        margin-bottom: var(--tp-space-2);
+        font-size: var(--tp-font-size-sm);
+    }
+
+    .home-about-grid {
+        gap: 0;
+    }
+
+    .home-about-card,
+    .home-about-card:hover {
+        padding: var(--tp-space-4) 0;
+        border: 0;
+        border-bottom: 1px solid var(--tp-color-border-soft);
+        border-radius: 0;
+        background: none;
+        transform: none;
+    }
+
+    .home-about-card:last-child {
+        border-bottom: 0;
+    }
+
+    .home-about-card-head h3 {
+        font-size: var(--tp-font-size-md);
+    }
+}

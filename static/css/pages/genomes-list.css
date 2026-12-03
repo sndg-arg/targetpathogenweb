@@ -391,6 +391,134 @@ code.genomes-meta-item {
     }
 }
 
+/* Phones: the totals as one quiet line, the genomes as cards (name, ids,
+   then the counts as three tiles a line). A hairline between genomes; the
+   whole card opens the genome. */
+@media (max-width: 720px) {
+    .genomes-page > section ~ section {
+        margin-top: 0;
+    }
+
+    .genomes-upload-btn {
+        width: auto;
+        min-width: 0;
+    }
+
+    /* The totals read as one line of text. */
+    .genomes-hero .genomes-meta {
+        display: block;
+        margin-top: var(--tp-space-4);
+        line-height: 1.6;
+    }
+
+    .genomes-meta-chip.tp-chip {
+        display: inline;
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        color: var(--tp-color-text-muted);
+        font-size: var(--tp-font-size-xs);
+        font-weight: 400;
+    }
+
+    .genomes-meta-chip + .genomes-meta-chip::before {
+        content: "·";
+        margin: 0 var(--tp-space-2);
+    }
+
+    .genomes-toolbar {
+        padding: 0 0 var(--tp-space-4);
+        border-bottom: 1px solid var(--tp-color-border-soft);
+    }
+
+    .genome-list-head {
+        padding: var(--tp-space-5) 0 var(--tp-space-3);
+    }
+
+    .genome-list-card .tp-table-shell,
+    .genome-list-card .tp-table-shell__scroll,
+    .genome-list-card .table {
+        display: block;
+        padding: 0;
+        overflow: visible;
+        border: 0;
+        background: none;
+    }
+
+    .genome-list-card .tp-table-export-bar,
+    .genome-list-card .tp-table-scroll-hint,
+    .genome-list-card .table thead {
+        display: none;
+    }
+
+    .genome-list-card .table tbody {
+        display: block;
+    }
+
+    .genome-list-card .table tbody tr.genome-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--tp-space-3) var(--tp-space-3);
+        padding: var(--tp-space-4);
+        border-top: 1px solid var(--tp-color-border-soft);
+        background: none;
+    }
+
+    .genome-list-card .table tbody tr.genome-row:active {
+        background: var(--tp-color-surface-soft);
+    }
+
+    .genome-list-card .table tbody tr.genome-row > td {
+        position: static;
+        display: block;
+        width: auto;
+        white-space: normal;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        text-align: left;
+    }
+
+    .genome-list-card .table tbody tr.genome-row > td.genomes-name {
+        grid-column: 1 / -1;
+        margin-bottom: var(--tp-space-1);
+    }
+
+    .genomes-name a {
+        font-size: var(--tp-font-size-md);
+        white-space: normal;
+    }
+
+    /* Count over its label. */
+    .genome-list-card .table tbody tr.genome-row > td.genome-metric-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        color: var(--tp-color-text-primary);
+        font-size: var(--tp-font-size-md);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.2;
+    }
+
+    .genome-list-card .table tbody tr.genome-row > td.genome-metric-cell::after {
+        content: attr(data-label);
+        color: var(--tp-color-text-muted);
+        font-size: var(--tp-font-size-2xs);
+        font-weight: 400;
+        line-height: 1.35;
+    }
+
+    .genome-list-card .table tbody tr.genome-row > td.genome-go-cell {
+        display: flex;
+        align-items: flex-end;
+    }
+}
+
 @keyframes genomes-enter {
     from {
         opacity: 0;

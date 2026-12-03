@@ -3630,7 +3630,7 @@ body.is-resizing-column * {
     /* ── Page: one column, one inset (--tp-space-4), hairlines between
        blocks instead of boxes and gaps ── */
     .proteins-page .proteins-hero {
-        padding: var(--tp-space-5) var(--tp-space-4) var(--tp-space-4);
+        padding: var(--tp-space-5) 0 var(--tp-space-4);
     }
 
     .proteins-page > section:not(.filter-tray) ~ section:not(.filter-tray) {
@@ -3671,63 +3671,9 @@ body.is-resizing-column * {
 
     .proteins-page .toolbar-card {
         margin: 0;
-        padding: 0 var(--tp-space-4) var(--tp-space-4);
+        padding: 0 0 var(--tp-space-4);
         gap: 0;
         border-bottom: 1px solid var(--tp-color-border-soft);
-    }
-
-    /* Search: the field and icon buttons on one line; a button only shows
-       when it can act (Search once there is text, Clear once searched). */
-    .proteins-page .toolbar-search-row {
-        flex-flow: row nowrap;
-        align-items: center;
-        gap: var(--tp-space-2);
-    }
-
-    .proteins-page .toolbar-search-row .search-autocomplete {
-        flex: 1 1 0% !important;
-        min-width: 0;
-    }
-
-    .proteins-page .toolbar-search-row .search-input {
-        width: 100%;
-        min-width: 0;
-        height: 44px;
-    }
-
-    .proteins-page .toolbar-search-actions {
-        display: flex;
-        flex: 0 0 auto;
-        width: auto;
-        gap: var(--tp-space-2);
-    }
-
-    .proteins-page .toolbar-search-actions:not(:has(.btn:enabled)) {
-        display: none;
-    }
-
-    .proteins-page .toolbar-search-actions .btn.tp-btn {
-        width: 44px;
-        min-width: 44px;
-        height: 44px;
-        padding: 0;
-        gap: 0;
-        justify-content: center;
-        font-size: 0;
-    }
-
-    .proteins-page .toolbar-search-actions .btn.tp-btn > span:not(.tp-btn-icon) {
-        display: none;
-    }
-
-    .proteins-page .toolbar-search-actions .tp-btn-icon,
-    .proteins-page .toolbar-search-actions .tp-btn-icon svg {
-        width: 18px;
-        height: 18px;
-    }
-
-    .proteins-page .toolbar-search-actions .btn.tp-btn:disabled {
-        display: none !important;
     }
 
     /* Active criteria: label and actions on one line, the chips scroll
@@ -3736,7 +3682,7 @@ body.is-resizing-column * {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         gap: var(--tp-space-2) var(--tp-space-3);
-        margin: 0;
+        margin: 0 calc(-1 * var(--tp-space-4));
         padding: var(--tp-space-3) var(--tp-space-4);
         border-left: 0;
         border-bottom: 1px solid var(--tp-color-border-soft);
@@ -3781,7 +3727,7 @@ body.is-resizing-column * {
     }
 
     .proteins-page .protein-table-meta {
-        margin: 0;
+        margin: 0 calc(-1 * var(--tp-space-4));
         padding: var(--tp-space-2) var(--tp-space-4);
         border-bottom: 1px solid var(--tp-color-border-soft);
     }
@@ -3826,6 +3772,11 @@ body.is-resizing-column * {
         border: 0;
         border-radius: 0;
         background: none;
+    }
+
+    /* Cards run edge to edge. */
+    .proteins-page .table-wrap.tp-table-shell {
+        margin-inline: calc(-1 * var(--tp-space-4));
     }
 
     .proteins-page #proteins_table thead {
@@ -3981,7 +3932,7 @@ body.is-resizing-column * {
         flex-wrap: nowrap;
         justify-content: space-between;
         margin: 0;
-        padding: var(--tp-space-4);
+        padding: var(--tp-space-4) 0;
     }
 
     .proteins-page .pagination-row .pagination {

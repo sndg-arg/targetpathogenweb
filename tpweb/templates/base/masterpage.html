@@ -1874,6 +1874,8 @@
     {% block head %}{% endblock %}
     {# After the page stylesheets: on phones it replaces their side-panel/dialog geometry. #}
     <link rel="stylesheet" href="{% static 'css/components/bottom-sheet.css' %}?v=20261203-phonecards">
+    {# Phone layer (<= 720px), last so it wins: see the file header. #}
+    <link rel="stylesheet" href="{% static 'css/components/mobile.css' %}?v=20261203-mobile">
 </head>
 <body class="{% block body_class %}{% endblock %}">
 <div id="tp-page-loader" class="tp-page-loader" role="status" aria-live="polite" aria-hidden="true">
@@ -2015,7 +2017,7 @@
 
 <nav id="main_header" class="navbar navbar-expand-lg navbar-dark fixed-top tp-topbar-mobile">
     <div class="container-fluid">
-        <a class="navbar-brand" href="{% url 'tpwebapp:index' %}" aria-label="{% trans 'Target Pathogen' %}"><img class="tp-mobile-brand-img" src="{% static 'img/brand/tp-logo-full-white.png' %}" alt="{% trans 'Target Pathogen' %}" style="display:block;width:min(190px,56vw);height:auto;max-height:42px;object-fit:contain;object-position:left center;"></a>
+        <a class="navbar-brand tp-mobile-brand" href="{% url 'tpwebapp:index' %}" aria-label="{% trans 'Target Pathogen' %}"><img class="tp-mobile-brand-mark" src="{% static 'img/brand/tp-logo-mark-white.png' %}?v=2" alt="" aria-hidden="true"><span class="tp-mobile-brand-wordmark">{% trans "Target Pathogen" %}</span></a>
         {% comment %}
         data-toggle="collapse" deliberately omitted: nav-toggle.js already owns this
         button's click (matches it via data-target, not data-toggle). bundle.js still

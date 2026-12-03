@@ -140,3 +140,29 @@
         transition: none !important;
     }
 }
+
+/* Phones: sections on the shell's inset, split by hairlines; the hero's
+   main way in runs full width. */
+@media (max-width: 720px) {
+    .genome-page {
+        gap: 0;
+    }
+
+    .genome-card {
+        padding: var(--tp-space-6) 0;
+    }
+
+    .genome-hero-actions {
+        gap: var(--tp-space-2);
+        margin-top: var(--tp-space-4);
+    }
+
+    .genome-hero-actions .tp-btn--primary {
+        flex: 1 1 100%;
+    }
+
+    .genome-hero-actions .btn,
+    .genome-delete-actions .btn {
+        width: auto;
+    }
+}

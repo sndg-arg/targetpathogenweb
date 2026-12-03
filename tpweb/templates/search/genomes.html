@@ -5,7 +5,7 @@
 {% load static %}
 
 {% block head %}
-    <link rel="stylesheet" href="{% static 'css/pages/genomes-list.css' %}?v=20261109-noask">
+    <link rel="stylesheet" href="{% static 'css/pages/genomes-list.css' %}?v=20261203-mobile">
 {% endblock %}
 
 {% block breadcrumbs %}
@@ -154,11 +154,11 @@
                                         {% endif %}
                                     </td>
                                     {% with t=genome.targets %}
-                                    <td class="genome-metric-cell">{{ genome.COUNT_CDS|default_if_none:"—"|thousands }}</td>
-                                    <td class="genome-metric-cell" title="{% if t.total_proteins %}{{ t.structure_coverage_pct }}% {% trans 'of its proteins' %}{% endif %}">{{ t.proteins_with_structure|default_if_none:"—"|thousands }}</td>
-                                    <td class="genome-metric-cell">{{ t.druggable_proteins|default_if_none:"—"|thousands }}</td>
-                                    <td class="genome-metric-cell">{{ t.proteins_with_direct_binders|default_if_none:"—"|thousands }}</td>
-                                    {% if show_essential %}<td class="genome-metric-cell">{% if t.has_essentiality_data %}{{ t.essential_proteins|thousands }}{% else %}<span class="genome-metric-missing" title="{% trans 'No essentiality data for this genome' %}">—</span>{% endif %}</td>{% endif %}
+                                    <td class="genome-metric-cell" data-label="{% trans 'Proteins' %}">{{ genome.COUNT_CDS|default_if_none:"—"|thousands }}</td>
+                                    <td class="genome-metric-cell" data-label="{% trans 'With 3D structure' %}" title="{% if t.total_proteins %}{{ t.structure_coverage_pct }}% {% trans 'of its proteins' %}{% endif %}">{{ t.proteins_with_structure|default_if_none:"—"|thousands }}</td>
+                                    <td class="genome-metric-cell" data-label="{% trans 'Druggable pocket' %}">{{ t.druggable_proteins|default_if_none:"—"|thousands }}</td>
+                                    <td class="genome-metric-cell" data-label="{% trans 'Known ligand' %}">{{ t.proteins_with_direct_binders|default_if_none:"—"|thousands }}</td>
+                                    {% if show_essential %}<td class="genome-metric-cell" data-label="{% trans 'Essential' %}">{% if t.has_essentiality_data %}{{ t.essential_proteins|thousands }}{% else %}<span class="genome-metric-missing" title="{% trans 'No essentiality data for this genome' %}">—</span>{% endif %}</td>{% endif %}
                                     {% endwith %}
                                     <td class="genome-go-cell">
                                         <a href="{% url 'tpwebapp:protein_list' genome.slug %}" class="genomes-go" title="{% trans 'Explore proteins' %}">
