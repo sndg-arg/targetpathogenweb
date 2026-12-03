@@ -583,3 +583,38 @@
     .ds-field-row { grid-template-columns: 1fr; gap: 3px; }
     .ds-def-row { grid-template-columns: 1fr; gap: var(--tp-space-1); }
 }
+
+/* Phones: panels on the shell's inset; lists keep only their hairlines and
+   the cards become plain blocks split by a line. */
+@media (max-width: 720px) {
+    .ds-panel {
+        padding-inline: 0;
+    }
+
+    .ds-field-list,
+    .ds-priority-stack,
+    .ds-db-grid,
+    .ds-def-list {
+        border-width: 1px 0;
+        border-radius: 0;
+    }
+
+    .ds-field-row,
+    .ds-priority-row,
+    .ds-def-row,
+    .ds-db-row,
+    .ds-score-row {
+        padding-inline: 0;
+    }
+
+    .ds-pipeline-card,
+    .ds-tool-block,
+    .ds-profile-card,
+    .ds-partner-tile {
+        padding: var(--tp-space-4) 0;
+        border: 0;
+        border-top: 1px solid var(--tp-color-border-soft);
+        border-radius: 0;
+        background: none;
+    }
+}
