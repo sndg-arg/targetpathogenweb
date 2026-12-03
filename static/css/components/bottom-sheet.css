@@ -240,7 +240,7 @@
 
     /* Room for the bar under the page, and the assistant button above it. */
     body:has(.tp-action-bar) .tp-main {
-        padding-bottom: calc(var(--tp-space-8) * 3);
+        padding-bottom: calc(var(--tp-space-8) * 2);
     }
 
     body:has(.tp-action-bar) .tp-agent-fab,

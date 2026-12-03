@@ -5,7 +5,7 @@
 {% load static %}
 
 {% block head %}
-    <link rel="stylesheet" href="{% static 'css/pages/proteins-list.css' %}?v=20261203-phonepolish">
+    <link rel="stylesheet" href="{% static 'css/pages/proteins-list.css' %}?v=20261203-phonecards">
 {% endblock %}
 
 {% block breadcrumbs %}
@@ -254,6 +254,30 @@
                                     </span>
                                 </button>
                                 {% endif %}
+                                {# Phones only: the column titles that sort the table aren't shown #}
+                                {# there (rows are cards), so sorting gets its own sheet. #}
+                                <details class="protein-sort-menu" data-tp-sheet="menu" data-tp-sheet-panel=".protein-sort-list" data-tp-sheet-title="{% trans 'Sort by' %}">
+                                    <summary class="btn tp-btn tp-btn--secondary tp-btn-with-icon toolbar-action-btn" id="open-sort-btn">
+                                        <span class="tp-btn-icon" aria-hidden="true">{% include "components/icons/sort.html" %}</span>
+                                        <span class="toolbar-action-btn__title">{% trans "Sort" %}</span>
+                                    </summary>
+                                    <ul class="protein-sort-list" role="list">
+                                        <li>
+                                            <a href="{{ sort_col_urls|dictkey:'__accession__' }}" class="protein-sort-option{% if sort_col == '__accession__' %} is-current{% endif %}">
+                                                <span>{% trans "Protein" %}</span>
+                                                {% if sort_col == '__accession__' %}<span class="protein-sort-dir">{% if sort_dir == 'asc' %}A → Z{% else %}Z → A{% endif %}</span>{% endif %}
+                                            </a>
+                                        </li>
+                                        {% for col in tcolumns %}
+                                        <li>
+                                            <a href="{{ sort_col_urls|dictkey:col }}" class="protein-sort-option{% if sort_col == col %} is-current{% endif %}">
+                                                <span>{{ col|humanize_identifier }}</span>
+                                                {% if sort_col == col %}<span class="protein-sort-dir">{% if sort_dir == 'asc' %}{% trans "Low → high" %}{% else %}{% trans "High → low" %}{% endif %}</span>{% endif %}
+                                            </a>
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                </details>
                                 {# Always shown: the drawer also hosts "No scoring" and the #}
                                 {# "Make my own score" / "Add my own data" entry points, so #}
                                 {# hiding it for users with no formulas yet left them no way in. #}
@@ -429,15 +453,15 @@
                                 <td class="rank-col">{{ pagination.proteins.start_index|add:forloop.counter0 }}</td>
                                 <td class="acc-col"><a href="{% url 'tpwebapp:protein' protein.id %}">{{ protein.accession }}</a></td>
                                 <td class="desc-col">{{ protein.description }}</td>
-                                <td class="gene-col">{{ protein.genes|join:', ' }}</td>
-                                <td data-col="structure-source">
+                                <td class="gene-col{% if protein.genes|join:', ' == protein.accession %} gene-col--same{% endif %}">{{ protein.genes|join:', ' }}</td>
+                                <td data-col="structure-source" data-label="{% trans 'Structure' %}">
                                     {% if protein.has_structure %}
                                         <span class="tp-chip structure-chip structure-chip--{{ protein.structure_source }}"><span class="structure-chip-icon">{% if protein.structure_source == "experimental" or protein.structure_source == "mixed" %}{% include "components/icons/structure_experimental.html" %}{% else %}{% include "components/icons/structure_predicted.html" %}{% endif %}</span>{{ protein.structure_source_label }}</span>
                                     {% else %}
                                         <span class="tp-chip structure-chip structure-unavailable"><span class="structure-chip-icon">{% include "components/icons/structure_none.html" %}</span>{{ protein.structure_source_label }}<span class="cell-tooltip" role="tooltip">{% trans "No 3D model loaded (no PDB entry, AlphaFold DB model or ColabFold prediction)." %}</span></span>
                                     {% endif %}
                                 </td>
-                                <td data-col="ec">
+                                <td data-col="ec" data-label="EC">
                                     {% if protein.ec_badges %}
                                         <div class="annotation-cell">
                                             {% for ec in protein.ec_badges %}
@@ -451,7 +475,7 @@
                                         <span class="annotation-empty" title="{% trans 'No EC number for this protein.' %}">—</span>
                                     {% endif %}
                                 </td>
-                                <td data-col="go">
+                                <td data-col="go" data-label="GO">
                                     {% if protein.go_badges %}
                                         <div class="annotation-cell">
                                             {% for go in protein.go_badges %}
@@ -466,7 +490,7 @@
                                     {% endif %}
                                 </td>
                                 {% if genome_has_metabolism %}
-                                <td data-col="metabolism">
+                                <td data-col="metabolism" data-label="{% trans 'Metabolism' %}">
                                     {% if protein.has_metabolic_context %}
                                         <a href="{% url 'tpwebapp:protein' protein.id %}#section-metabolic-context"
                                            class="tp-chip protein-metabolism-chip{% if protein.has_metabolic_chokepoint %} protein-metabolism-chip--chokepoint{% else %} protein-metabolism-chip--mapped{% endif %}"
@@ -484,7 +508,7 @@
                                 </td>
                                 {% endif %}
                                 {% for col in tcolumns %}
-                                    <td data-col="{{ col|slugify }}">
+                                    <td data-col="{{ col|slugify }}" data-label="{{ col|humanize_identifier }}">
                                         {% if not protein.has_structure and col in structure_columns %}
                                             <span class="metric-no-structure">{% trans "No structure" %}</span>
                                         {% elif col == "Score" %}
@@ -531,7 +555,7 @@
                                     </td>
                                 {% endfor %}
                                 {% if show_identical_column %}
-                                <td data-col="identical-in">
+                                <td data-col="identical-in" data-label="{% trans 'Identical in' %}">
                                     {% for sibling in protein.identical_sequence_siblings %}{% if sibling.bioentry_id %}<a href="{% url 'tpwebapp:protein' sibling.bioentry_id %}" title="{{ sibling.locus_tag }}">{{ sibling.strain_label }}</a>{% else %}{{ sibling.strain_label }}{% endif %}{% if not forloop.last %}, {% endif %}{% empty %}<span class="annotation-empty">—</span>{% endfor %}
                                 </td>
                                 {% endif %}
@@ -557,7 +581,7 @@
                         {% else %}
                             {% trans "Page" %} 1 {% trans "of" %} 1
                         {% endif %}
-                         · {{ pagination.proteins.paginator.count }} {% trans "matching proteins" %}
+                        <span class="pagination-total"> · {{ pagination.proteins.paginator.count }} {% trans "matching proteins" %}</span>
                     </span>
                     <ul class="pagination tp-pagination">
                         <li class="page-item {% if not pagination.has_previous %}disabled{% endif %}">
@@ -1372,6 +1396,6 @@
             confirmClearAll: "{% trans 'You have unsaved filter changes. Clearing all criteria will discard them too.' %}"
         };
     </script>
-    <script src="{% static 'js/pages/proteins-list.js' %}?v=20261203-phonepolish"></script>
+    <script src="{% static 'js/pages/proteins-list.js' %}?v=20261203-phonecards"></script>
     <script src="{% static 'js/pages/filter-values-input.js' %}?v=20261018-notes"></script>
 {% endblock %}

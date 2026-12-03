@@ -3615,16 +3615,40 @@ body.is-resizing-column * {
     color: var(--tp-color-primary);
 }
 
-/* Phones (<= 720px). Filters, Scoring and Columns are a tab-style thumb
-   bar fixed at the bottom (.tp-action-bar, bottom-sheet.css): icon over
-   label, no boxes, the meta line drops. The page above it is one quiet
-   column: sort note as plain text, search on one line, the count and rows
-   per page on one line, no scroll hint or second export button. The
-   sheets are hairline lists edge to edge, never a box per row. */
+/* Sorting lives in the column titles on wider screens; phones get the
+   Sort sheet below instead. */
+.protein-sort-menu {
+    display: none;
+}
+
+/* Phones (<= 720px): designed for the phone, not a squeezed table. One
+   column with one inset, hairlines between blocks, proteins as cards
+   (head line, description, evidence tiles two per line), and Filters,
+   Sort, Scoring and Columns as tabs in the thumb bar (.tp-action-bar,
+   bottom-sheet.css). The sheets are hairline lists edge to edge. */
 @media (max-width: 720px) {
-    /* ── Page ── */
+    /* ── Page: one column, one inset (--tp-space-4), hairlines between
+       blocks instead of boxes and gaps ── */
     .proteins-page .proteins-hero {
-        padding-bottom: 0;
+        padding: var(--tp-space-5) var(--tp-space-4) var(--tp-space-4);
+    }
+
+    .proteins-page > section:not(.filter-tray) ~ section:not(.filter-tray) {
+        margin-top: 0;
+    }
+
+    .proteins-page .hero-top {
+        gap: var(--tp-space-4);
+    }
+
+    .proteins-page .hero-top .tp-view-head-actions {
+        flex-wrap: nowrap;
+        gap: var(--tp-space-2);
+    }
+
+    .proteins-page .hero-top .tp-view-head-actions > .btn.tp-btn {
+        flex: 0 0 auto;
+        width: auto !important;
     }
 
     .proteins-page .proteins-hero .hero-chips {
@@ -3646,9 +3670,10 @@ body.is-resizing-column * {
     }
 
     .proteins-page .toolbar-card {
-        margin-top: 0;
-        padding: var(--tp-space-4) var(--tp-space-4) 0;
-        gap: var(--tp-space-3);
+        margin: 0;
+        padding: 0 var(--tp-space-4) var(--tp-space-4);
+        gap: 0;
+        border-bottom: 1px solid var(--tp-color-border-soft);
     }
 
     /* Search: the field and icon buttons on one line; a button only shows
@@ -3705,8 +3730,60 @@ body.is-resizing-column * {
         display: none !important;
     }
 
+    /* Active criteria: label and actions on one line, the chips scroll
+       sideways under them. */
+    .proteins-page .filter-tray {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--tp-space-2) var(--tp-space-3);
+        margin: 0;
+        padding: var(--tp-space-3) var(--tp-space-4);
+        border-left: 0;
+        border-bottom: 1px solid var(--tp-color-border-soft);
+    }
+
+    .proteins-page .filter-tray-pills {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        flex-wrap: nowrap;
+        margin: 0 calc(-1 * var(--tp-space-4));
+        padding: 0 var(--tp-space-4);
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .proteins-page .filter-tray-pills::-webkit-scrollbar {
+        display: none;
+    }
+
+    .proteins-page .filter-tray-pills > * {
+        flex: 0 0 auto;
+    }
+
+    .proteins-page .filter-tray-actions {
+        grid-column: 2;
+        grid-row: 1;
+        margin: 0;
+    }
+
+    .proteins-page .filter-tray-actions .btn.tp-btn {
+        min-height: var(--tp-ui-control-height-compact);
+        padding: 0 var(--tp-space-3);
+    }
+
+    .proteins-page .filter-tray-share-btn [data-copy-label] {
+        display: none;
+    }
+
+    /* Count + rows per page: one sticky line over the list. */
     .proteins-page .protein-workspace {
-        margin-top: var(--tp-space-3);
+        margin: 0;
+    }
+
+    .proteins-page .protein-table-meta {
+        margin: 0;
+        padding: var(--tp-space-2) var(--tp-space-4);
+        border-bottom: 1px solid var(--tp-color-border-soft);
     }
 
     .proteins-page .protein-table-results {
@@ -3725,25 +3802,279 @@ body.is-resizing-column * {
         flex: 0 0 84px;
     }
 
-    /* Sideways scroll is obvious on a phone, and Excel sits in the hero. */
+    /* No wide table on a phone: no scroll hint, floating titles or second
+       export button (Excel sits in the hero). */
     .proteins-page .protein-table-scroll-note,
     .proteins-page .protein-table-hscroll,
+    .proteins-page .protein-table-floating-head,
     .proteins-page .tp-table-export-bar {
         display: none !important;
     }
 
-    .proteins-page .table-wrap.tp-table-shell {
-        padding-top: 0;
+    /* ── Proteins as a list of cards: accession and gene on the head
+       line, the description, then the evidence as label / value lines.
+       A hairline between proteins; the whole card opens the protein. ── */
+    .proteins-page #proteins_table,
+    .proteins-page .table-wrap.tp-table-shell,
+    .proteins-page .table-wrap .tp-table-shell__scroll {
+        display: block;
+        width: auto;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+        border: 0;
+        border-radius: 0;
+        background: none;
     }
 
-    /* Rows stay one line: GO/EC chips run on with the table, not stack. */
-    .proteins-page .protein-table .annotation-cell {
+    .proteins-page #proteins_table thead {
+        display: none;
+    }
+
+    .proteins-page #proteins_table tbody {
+        display: block;
+    }
+
+    .proteins-page #proteins_table tbody tr.protein-row {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--tp-space-2) var(--tp-space-3);
+        padding: var(--tp-space-4);
+        border-bottom: 1px solid var(--tp-color-border-soft);
+        background: none;
+        box-shadow: none;
+    }
+
+    .proteins-page #proteins_table tbody tr.protein-row:active {
+        background: var(--tp-color-surface-soft);
+    }
+
+    /* Evidence line: label left, value right. */
+    .proteins-page #proteins_table tbody tr.protein-row > td {
+        position: static;
+        display: flex;
+        grid-column: 1 / -1;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--tp-space-3);
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        min-height: 24px;
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        font-size: var(--tp-font-size-sm);
+        text-align: right;
+        white-space: normal;
+    }
+
+    .proteins-page #proteins_table tbody tr.protein-row > td[data-label]::before {
+        content: attr(data-label);
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        color: var(--tp-color-text-muted);
+        font-size: var(--tp-font-size-xs);
+        font-weight: 400;
+        line-height: 1.35;
+        text-align: left;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .proteins-page #proteins_table tbody tr.protein-row > td > * {
+        flex: 0 0 auto;
+    }
+
+    .proteins-page #proteins_table tbody tr.protein-row > td.rank-col {
+        display: none;
+    }
+
+    /* Head line: accession left, gene right. */
+    .proteins-page #proteins_table tbody tr.protein-row > td.acc-col {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .proteins-page #proteins_table tbody tr.protein-row > td.acc-col a {
+        font-size: var(--tp-font-size-md);
+    }
+
+    /* The accession link covers the card; links inside it stay on top. */
+    .proteins-page #proteins_table tbody tr.protein-row > td.acc-col a::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+    }
+
+    .proteins-page #proteins_table tbody tr.protein-row > td:not(.acc-col) a {
+        position: relative;
+        z-index: 1;
+    }
+
+    .proteins-page #proteins_table tbody tr.protein-row > td.gene-col {
+        display: block;
+        grid-column: 2;
+        grid-row: 1;
+        max-width: 160px;
+        overflow: hidden;
+        color: var(--tp-color-text-muted);
+        font-size: var(--tp-font-size-xs);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* A gene that just repeats the locus tag says nothing new. */
+    .proteins-page #proteins_table tbody tr.protein-row > td.gene-col--same {
+        display: none;
+    }
+
+    .proteins-page #proteins_table tbody tr.protein-row > td.desc-col {
+        display: -webkit-box;
+        grid-row: 2;
+        margin: calc(-1 * var(--tp-space-1)) 0 var(--tp-space-2);
+        overflow: hidden;
+        color: var(--tp-color-text-primary);
+        line-height: 1.35;
+        text-align: left;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
+    /* Empty annotations are left out; the rest wrap on the right. */
+    .proteins-page #proteins_table tbody tr.protein-row > td[data-col="ec"]:has(> .annotation-empty),
+    .proteins-page #proteins_table tbody tr.protein-row > td[data-col="go"]:has(> .annotation-empty),
+    .proteins-page #proteins_table tbody tr.protein-row > td[data-col="identical-in"]:has(> .annotation-empty) {
+        display: none;
+    }
+
+    .proteins-page #proteins_table tbody tr.protein-row > td > .annotation-cell {
+        flex: 0 1 auto;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: var(--tp-space-1);
+    }
+
+    /* The toned chip already says it; no bars in a card. Hover tooltips
+       have no hover here and would widen the page. */
+    .proteins-page #proteins_table .protein-metric-bar,
+    .proteins-page #proteins_table .cell-tooltip {
+        display: none;
+    }
+
+    .proteins-page #proteins_table .protein-table-empty-note {
+        padding: var(--tp-space-6) var(--tp-space-4);
+    }
+
+    .proteins-page #proteins_table tbody tr:not(.protein-row) td {
+        display: block;
+        padding: 0;
+        border: 0;
+    }
+
+    /* Pages: previous, "Page n of N", next. */
+    .proteins-page .pagination-row {
         flex-wrap: nowrap;
+        justify-content: space-between;
+        margin: 0;
+        padding: var(--tp-space-4);
+    }
+
+    .proteins-page .pagination-row .pagination {
+        display: contents;
+    }
+
+    .proteins-page .pagination-row .page-item:not(:has(.tp-chevron)),
+    .proteins-page .pagination-row .page-item:has(.tp-chevron-group) {
+        display: none;
+    }
+
+    .proteins-page .pagination-row .page-item:has(.tp-chevron--left) {
+        order: -1;
+    }
+
+    .proteins-page .pagination-row .page-item:has(.tp-chevron--right) {
+        order: 1;
+    }
+
+    .proteins-page .pagination-row .page-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+    }
+
+    .proteins-page .pagination-label {
+        width: auto;
+        font-size: var(--tp-font-size-xs);
+        text-align: center;
+    }
+
+    /* The count already heads the list. */
+    .proteins-page .pagination-total {
+        display: none;
     }
 
     /* ── Thumb bar ── */
     .toolbar-workbench__group {
         display: contents;
+    }
+
+    .proteins-page .tp-action-bar .protein-sort-menu {
+        display: block;
+        min-width: 0;
+    }
+
+    .protein-sort-menu > summary {
+        width: 100%;
+        list-style: none;
+    }
+
+    .protein-sort-menu > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    /* Sort sheet: one hairline row per column, the current one marked. */
+    .protein-sort-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .protein-sort-option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--tp-space-3);
+        min-height: 52px;
+        padding: var(--tp-space-2);
+        border-bottom: 1px solid var(--tp-color-border-soft);
+        color: var(--tp-color-text-primary);
+        font-size: var(--tp-font-size-sm);
+        text-decoration: none;
+    }
+
+    .protein-sort-option:hover,
+    .protein-sort-option:focus-visible {
+        background: var(--tp-color-surface-soft);
+        color: var(--tp-color-text-primary);
+        text-decoration: none;
+    }
+
+    .protein-sort-option.is-current {
+        font-weight: 600;
+    }
+
+    .protein-sort-dir {
+        flex: 0 0 auto;
+        color: var(--tp-color-text-muted);
+        font-size: var(--tp-font-size-xs);
+        font-weight: 500;
     }
 
     /* The page's desktop grid buttons, laid out as the bar's tabs. */
