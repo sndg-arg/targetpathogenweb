@@ -239,8 +239,7 @@
 
     .metric-pill {
         display: flex;
-        flex-direction: column-reverse;
-        justify-content: flex-end;
+        flex-direction: column;
         gap: 2px;
         min-height: 0;
         padding: 0;
@@ -249,8 +248,10 @@
         background: none;
     }
 
+    /* Number first, then what it counts, then its source. */
     .metric-value {
         font-size: var(--tp-font-size-xl);
+        order: -1;
         font-variant-numeric: tabular-nums;
     }
 
@@ -259,6 +260,26 @@
         line-height: 1.35;
         letter-spacing: 0;
         text-transform: none;
+    }
+
+    .metric-note {
+        overflow: hidden;
+        font-size: var(--tp-font-size-2xs);
+        font-weight: 400;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* The tile itself is the link. */
+    .metric-pill-jump {
+        display: none;
+    }
+
+    /* Section tabs run edge to edge. */
+    .quick-nav {
+        gap: var(--tp-space-5);
+        margin-inline: calc(-1 * var(--tp-space-4));
+        padding: 0 var(--tp-space-4);
     }
 
     /* ── Footer: stacked, the links as one quiet line ── */

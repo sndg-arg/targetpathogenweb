@@ -2144,3 +2144,41 @@ body.residue-modal-open {
         min-width: 9rem;
     }
 }
+
+/* Phones: the viewer edge to edge, pockets as hairline rows. */
+@media (max-width: 720px) {
+    .protein-grid {
+        gap: 0;
+    }
+
+    .protein-grid > .protein-card + .protein-card {
+        border-top: 1px solid var(--tp-color-border-soft);
+    }
+
+    .structure-viewport-wrap {
+        margin-inline: calc(-1 * var(--tp-space-4));
+        padding: 0;
+        border-width: 1px 0;
+        border-radius: 0;
+    }
+
+    .pocket-cards > .pocket-card {
+        padding: var(--tp-space-3) 0;
+        border: 0;
+        border-top: 1px solid var(--tp-color-border-soft);
+        border-radius: 0;
+        background: none;
+    }
+
+    /* Structure actions: a wrapping row of buttons at their own width. */
+    .structure-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--tp-space-2);
+    }
+
+    .structure-actions .btn,
+    .structure-actions a {
+        width: auto;
+    }
+}

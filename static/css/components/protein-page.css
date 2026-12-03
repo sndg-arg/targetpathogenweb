@@ -2084,3 +2084,40 @@ body.binder-mol-modal-open {
         transition: none !important;
     }
 }
+
+/* Phones: sections on the shell's inset split by hairlines; the 3D viewer
+   and the sequence run edge to edge; pockets, details and the architecture
+   map lose their boxes. */
+@media (max-width: 720px) {
+    .protein-card {
+        padding: var(--tp-space-6) 0;
+    }
+
+    .ta-row,
+    .ta-body {
+        padding-inline: 0;
+    }
+
+    .data-details {
+        border-width: 1px 0;
+        border-radius: 0;
+        background: none;
+    }
+
+    .ha-map {
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+    }
+
+    .hseq {
+        margin-inline: calc(-1 * var(--tp-space-4));
+        border-width: 1px 0;
+        border-radius: 0;
+    }
+
+    .section-tools .btn {
+        width: auto;
+    }
+}
