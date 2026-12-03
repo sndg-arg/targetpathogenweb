@@ -1725,6 +1725,36 @@ button.tp-chip:hover,
     }
 }
 
+/* Phones: one line. Back already climbs the trail, so only the parent and
+   the current page stay; a long parent truncates. */
+@media (max-width: 720px) {
+    .tp-breadcrumb {
+        min-width: 0;
+    }
+
+    .tp-breadcrumb-list {
+        flex-wrap: nowrap;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .tp-breadcrumb-item:not(:nth-last-child(-n+2)) {
+        display: none;
+    }
+
+    .tp-breadcrumb-item:nth-last-child(2)::before {
+        content: none;
+    }
+
+    .tp-breadcrumb-item:nth-last-child(2) {
+        flex: 0 3 auto;
+    }
+
+    .tp-breadcrumb-item:last-child {
+        flex: 0 1 auto;
+    }
+}
+
 @media (max-width: 700px) {
     .tp-breadcrumb-link,
     .tp-breadcrumb-current {

@@ -8,7 +8,7 @@
 {% block head %}
     {# Same page CSS as the pathogen protein table: same hero, toolbar, table and pagination. #}
     <link rel="stylesheet" href="{% static 'css/pages/human-protein-list.css' %}?v=20261023">
-    <link rel="stylesheet" href="{% static 'css/pages/proteins-list.css' %}?v=20261203-touchdrag">
+    <link rel="stylesheet" href="{% static 'css/pages/proteins-list.css' %}?v=20261203-phonepolish">
 {% endblock %}
 
 {% block breadcrumbs %}
@@ -70,12 +70,6 @@
 
             <div class="toolbar-controls-row tp-ui-toolbar-row tp-ui-toolbar-row--between">
                 <div class="toolbar-controls-left tp-ui-group">
-                    <div class="per-page-control tp-ui-control" title="{% trans 'Proteins per page' %}">
-                        <span class="per-page-label">{% trans "Rows" %}</span>
-                        <select id="human-page-size" name="size" form="human-search-form" class="per-page-select form-control tp-select--sm">
-                            {% for option in page_sizes %}<option value="{{ option }}"{% if option == page_size %} selected{% endif %}>{{ option }}</option>{% endfor %}
-                        </select>
-                    </div>
                     <div class="toolbar-workbench tp-action-bar" aria-label="{% trans 'Protein list controls' %}">
                         <div class="toolbar-workbench__group toolbar-workbench__group--primary">
                             <button type="button" class="btn tp-btn tp-btn--secondary tp-btn-with-icon toolbar-action-btn toolbar-action-btn--primary" id="open-filters-btn" title="{% trans 'Narrow the table by evidence: structure, ligands, drugs, disease, expression.' %}">
@@ -135,13 +129,21 @@
                     {% endif %}
                 </div>
                 {% else %}
-                <p class="protein-table-results" role="status">
-                    {% if total_count != all_count %}
-                        {% blocktrans with filtered=total_count|thousands total=all_count|thousands %}<strong>{{ filtered }}</strong> of {{ total }} proteins match the current search and filters{% endblocktrans %}
-                    {% else %}
-                        {% blocktrans with total=total_count|thousands %}Showing all <strong>{{ total }}</strong> proteins{% endblocktrans %}
-                    {% endif %}
-                </p>
+                <div class="protein-table-meta">
+                    <p class="protein-table-results" role="status">
+                        {% if total_count != all_count %}
+                            {% blocktrans with filtered=total_count|thousands total=all_count|thousands %}<strong>{{ filtered }}</strong> of {{ total }} proteins match the current search and filters{% endblocktrans %}
+                        {% else %}
+                            {% blocktrans with total=total_count|thousands %}Showing all <strong>{{ total }}</strong> proteins{% endblocktrans %}
+                        {% endif %}
+                    </p>
+                    <div class="per-page-control tp-ui-control" title="{% trans 'Proteins per page' %}">
+                        <span class="per-page-label">{% trans "Rows" %}</span>
+                        <select id="human-page-size" name="size" form="human-search-form" class="per-page-select form-control tp-select--sm">
+                            {% for option in page_sizes %}<option value="{{ option }}"{% if option == page_size %} selected{% endif %}>{{ option }}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
                 <section class="table-wrap tp-table-shell">
                     <table class="table tp-table tp-table--compact protein-table" id="human-proteins-table">
                         <thead>

@@ -1251,7 +1251,7 @@ function jsloaded() {
     const proteinTableScrollNote = document.getElementById("protein-table-scroll-note");
     const proteinTableHScrolls = Array.from(document.querySelectorAll(".protein-table-hscroll"));
     const proteinTable = document.getElementById("proteins_table");
-    const proteinTableResults = document.querySelector(".protein-table-results");
+    const proteinTableResults = document.querySelector(".protein-table-meta");
     const proteinTableScrollHost = proteinTableShell
         ? (proteinTableShell.querySelector(":scope > .tp-table-shell__scroll") || proteinTableShell)
         : null;

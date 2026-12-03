@@ -3241,15 +3241,16 @@ a.filter-pill .filter-pill-remove {
 
 /* Filter workflow: deferred apply, pending indicator, and presets */
 
-/* Result count line at the head of the table */
-.protein-table-results {
-    /* Inline padding = the scroll-note pill's 1px border + 14px padding, so
-       this line's text starts on the same edge as "More columns available"
+/* Result count line at the head of the table, rows per page on its right */
+.protein-table-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--tp-space-3);
+    /* Inline padding lines the count up with "More columns available"
        right below it instead of hanging flush at the panel's raw edge. */
     margin: var(--tp-space-1) 0 0;
-    padding: var(--tp-space-2) var(--tp-space-4);
-    font-size: var(--tp-font-size-sm);
-    color: var(--tp-color-text-secondary);
+    padding: var(--tp-space-1) var(--tp-space-4);
     /* Stays under the top bar + breadcrumb (theme-and-chrome.js measures
        them into --tp-sticky-chrome-h) while scrolling through the table, so
        "did my filter work?" never needs a scroll back up. Sticks only within
@@ -3258,6 +3259,14 @@ a.filter-pill .filter-pill-remove {
     top: var(--tp-sticky-chrome-h, 66px);
     z-index: calc(var(--tp-table-sticky-z) + 6);
     background: var(--tp-color-surface);
+}
+
+.protein-table-results {
+    min-width: 0;
+    margin: 0;
+    padding: var(--tp-space-1) 0;
+    font-size: var(--tp-font-size-sm);
+    color: var(--tp-color-text-secondary);
 }
 
 .protein-table-results strong {
@@ -3606,46 +3615,248 @@ body.is-resizing-column * {
     color: var(--tp-color-primary);
 }
 
-/* Phones: Filters, Scoring and Columns as one thumb bar fixed at the
-   bottom (.tp-action-bar, bottom-sheet.css); the groups dissolve into it
-   and the meta line drops. */
+/* Phones (<= 720px). Filters, Scoring and Columns are a tab-style thumb
+   bar fixed at the bottom (.tp-action-bar, bottom-sheet.css): icon over
+   label, no boxes, the meta line drops. The page above it is one quiet
+   column: sort note as plain text, search on one line, the count and rows
+   per page on one line, no scroll hint or second export button. The
+   sheets are hairline lists edge to edge, never a box per row. */
 @media (max-width: 720px) {
+    /* ── Page ── */
+    .proteins-page .proteins-hero {
+        padding-bottom: 0;
+    }
+
+    .proteins-page .proteins-hero .hero-chips {
+        margin-top: var(--tp-space-3);
+        gap: var(--tp-space-1) var(--tp-space-3);
+    }
+
+    .proteins-page .proteins-hero .hero-chips > .tp-chip:not(.tp-chip--state) {
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        color: var(--tp-color-text-muted);
+        font-size: var(--tp-font-size-xs);
+        font-weight: 400;
+        line-height: 1.35;
+        white-space: normal;
+    }
+
+    .proteins-page .toolbar-card {
+        margin-top: 0;
+        padding: var(--tp-space-4) var(--tp-space-4) 0;
+        gap: var(--tp-space-3);
+    }
+
+    /* Search: the field and icon buttons on one line; a button only shows
+       when it can act (Search once there is text, Clear once searched). */
+    .proteins-page .toolbar-search-row {
+        flex-flow: row nowrap;
+        align-items: center;
+        gap: var(--tp-space-2);
+    }
+
+    .proteins-page .toolbar-search-row .search-autocomplete {
+        flex: 1 1 0% !important;
+        min-width: 0;
+    }
+
+    .proteins-page .toolbar-search-row .search-input {
+        width: 100%;
+        min-width: 0;
+        height: 44px;
+    }
+
+    .proteins-page .toolbar-search-actions {
+        display: flex;
+        flex: 0 0 auto;
+        width: auto;
+        gap: var(--tp-space-2);
+    }
+
+    .proteins-page .toolbar-search-actions:not(:has(.btn:enabled)) {
+        display: none;
+    }
+
+    .proteins-page .toolbar-search-actions .btn.tp-btn {
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        padding: 0;
+        gap: 0;
+        justify-content: center;
+        font-size: 0;
+    }
+
+    .proteins-page .toolbar-search-actions .btn.tp-btn > span:not(.tp-btn-icon) {
+        display: none;
+    }
+
+    .proteins-page .toolbar-search-actions .tp-btn-icon,
+    .proteins-page .toolbar-search-actions .tp-btn-icon svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .proteins-page .toolbar-search-actions .btn.tp-btn:disabled {
+        display: none !important;
+    }
+
+    .proteins-page .protein-workspace {
+        margin-top: var(--tp-space-3);
+    }
+
+    .proteins-page .protein-table-results {
+        color: var(--tp-color-text-muted);
+        font-size: var(--tp-font-size-xs);
+    }
+
+    .proteins-page .per-page-control {
+        flex: 0 0 auto;
+    }
+
+    /* Both the custom select and the native one it wraps carry the class. */
+    .proteins-page .per-page-control .per-page-select {
+        width: 84px;
+        min-width: 0;
+        flex: 0 0 84px;
+    }
+
+    /* Sideways scroll is obvious on a phone, and Excel sits in the hero. */
+    .proteins-page .protein-table-scroll-note,
+    .proteins-page .protein-table-hscroll,
+    .proteins-page .tp-table-export-bar {
+        display: none !important;
+    }
+
+    .proteins-page .table-wrap.tp-table-shell {
+        padding-top: 0;
+    }
+
+    /* Rows stay one line: GO/EC chips run on with the table, not stack. */
+    .proteins-page .protein-table .annotation-cell {
+        flex-wrap: nowrap;
+    }
+
+    /* ── Thumb bar ── */
     .toolbar-workbench__group {
         display: contents;
     }
 
-    .toolbar-controls-left .toolbar-action-btn {
+    /* The page's desktop grid buttons, laid out as the bar's tabs. */
+    .proteins-page .tp-action-bar .toolbar-action-btn.btn.tp-btn,
+    .proteins-page .tp-action-bar .toolbar-filter-split__main {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        justify-items: center;
+        align-content: center;
+        row-gap: 2px;
         min-width: 0;
-        min-height: 44px;
-        align-items: center;
-        padding-inline: var(--tp-space-2);
+        min-height: 52px;
+        padding: var(--tp-space-1) 0;
+        border: 0;
+        border-radius: var(--tp-radius-sm);
+        background: none;
+        box-shadow: none;
     }
 
-    .toolbar-filter-split {
-        min-width: 0;
-        min-height: 44px;
+    .proteins-page .tp-action-bar .toolbar-action-btn .tp-btn-icon,
+    .proteins-page .tp-action-bar .toolbar-filter-split__main .tp-btn-icon {
+        grid-column: 1;
+        grid-row: 1;
     }
 
-    /* In the sheets: thumb-sized controls, one line per column row (the
-       order number repeats the list order), no sideways scroll from the
-       hidden formula help. */
-    .columns-drag-handle,
-    .columns-icon-btn {
-        width: 44px;
-        height: 44px;
+    .proteins-page .tp-action-bar .tp-btn-icon,
+    .proteins-page .tp-action-bar .tp-btn-icon svg {
+        width: 20px;
+        height: 20px;
     }
 
-    .columns-row {
-        flex-wrap: nowrap;
+    .proteins-page .tp-action-bar .toolbar-action-btn .toolbar-action-btn__title,
+    .proteins-page .tp-action-bar .toolbar-filter-split__main .toolbar-action-btn__title {
+        grid-column: 1;
+        grid-row: 2;
+        color: var(--tp-color-text-secondary);
+        font-size: var(--tp-font-size-2xs);
+        font-weight: 500;
+        line-height: 1.2;
     }
 
-    #columns-visible-list .columns-order-index {
+    .toolbar-action-btn__meta {
         display: none;
     }
 
-    /* The handle drags with a finger (proteins-list.js), not the page. */
-    .columns-drag-handle {
-        touch-action: none;
+    /* With saved presets, Filters keeps its small presets trigger. */
+    .proteins-page .tp-action-bar .toolbar-filter-split {
+        min-width: 0;
+        border: 0;
+        background: none;
+    }
+
+    .proteins-page .tp-action-bar .toolbar-filter-split__main {
+        flex: 1 1 auto;
+    }
+
+    .proteins-page .tp-action-bar .toolbar-filter-split__trigger {
+        width: 32px;
+        border-left: 0;
+        border-radius: var(--tp-radius-sm);
+    }
+
+    .proteins-page .tp-action-bar .toolbar-filter-split__trigger .tp-btn-icon {
+        width: 10px;
+        height: 10px;
+    }
+
+    /* ── Filters sheet ── */
+    .drawer-catalogue-meta {
+        display: none;
+    }
+
+    .drawer-advanced-link {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding: var(--tp-space-1) var(--tp-space-5);
+        border-bottom: 1px solid var(--tp-color-border-soft);
+    }
+
+    .drawer-filter-catalogue {
+        gap: 0;
+        padding: 0 0 var(--tp-space-6);
+    }
+
+    .filter-group,
+    .filter-group:hover,
+    .filter-group[open] {
+        border: 0;
+        border-bottom: 1px solid var(--tp-color-border-soft);
+        border-radius: 0;
+        background: none;
+    }
+
+    .filter-group-summary {
+        min-height: 52px;
+        padding: var(--tp-space-3) var(--tp-space-5);
+        background: none;
+    }
+
+    .filter-group-name {
+        font-size: var(--tp-font-size-md);
+    }
+
+    .filter-group-body {
+        padding: 0 var(--tp-space-5) var(--tp-space-5);
+        border-top: 0;
+        background: none;
+    }
+
+    .filter-explorer-link,
+    .filter-param-bulk-toggle {
+        min-height: 44px;
     }
 
     /* "Name this selection…" already says it: the label only cost the
@@ -3654,17 +3865,8 @@ body.is-resizing-column * {
         display: none;
     }
 
-    .drawer-advanced-link {
-        display: flex;
-        align-items: center;
-        min-height: 44px;
-    }
-
-    .filter-explorer-link,
-    .filter-param-bulk-toggle {
-        min-height: 44px;
-    }
-
+    /* ── Scoring sheet: one row per formula, its words clamped to two
+       lines, edit/delete as quiet icons on the right ── */
     .scoring-drawer-body {
         overflow-x: hidden;
     }
@@ -3673,11 +3875,117 @@ body.is-resizing-column * {
         max-width: calc(100vw - var(--tp-space-8) * 2);
     }
 
-    .toolbar-controls-left .toolbar-action-btn__title {
-        font-size: var(--tp-font-size-sm);
+    .scoring-formula-list {
+        gap: 0;
     }
 
-    .toolbar-action-btn__meta {
+    .scoring-formula-entry {
+        align-items: center;
+        border-bottom: 1px solid var(--tp-color-border-soft);
+    }
+
+    .scoring-formula-row,
+    .scoring-formula-row:hover,
+    .scoring-formula-row--current,
+    .scoring-formula-row--current:hover {
+        padding: var(--tp-space-3) 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+    }
+
+    .scoring-formula-row__body {
+        gap: var(--tp-space-1);
+    }
+
+    .scoring-formula-row__body:has(.scoring-formula-row__readable) .scoring-formula-expression-wrap {
         display: none;
+    }
+
+    .scoring-formula-row__readable,
+    .scoring-formula-row .scoring-formula-row__expression {
+        display: -webkit-box;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        border: 0;
+        background: none;
+        color: var(--tp-color-text-muted);
+        font-family: var(--tp-font-body);
+        font-size: var(--tp-font-size-xs);
+        white-space: normal;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
+    .scoring-formula-actions {
+        align-items: center;
+        justify-content: flex-end;
+        min-width: 88px;
+    }
+
+    .scoring-formula-edit-btn,
+    .scoring-formula-delete-btn {
+        margin-top: 0;
+    }
+
+    .scoring-mydata {
+        margin-top: 0;
+        padding-top: var(--tp-space-3);
+        border-top: 0;
+        gap: var(--tp-space-1);
+    }
+
+    .scoring-mydata__actions {
+        gap: 0;
+    }
+
+    .scoring-mydata__action,
+    .scoring-mydata__action:hover,
+    .scoring-mydata__action:focus-visible {
+        min-height: 52px;
+        padding: var(--tp-space-2) 0;
+        border: 0;
+        border-bottom: 1px solid var(--tp-color-border-soft);
+        border-radius: 0;
+        background: none;
+    }
+
+    /* ── Columns sheet: hairline rows, bare handle and eye ── */
+    .columns-order-list,
+    .columns-library-list {
+        gap: 0;
+    }
+
+    .columns-row,
+    .columns-row:hover,
+    .columns-row--selected,
+    .columns-row.is-hidden {
+        flex-wrap: nowrap;
+        gap: var(--tp-space-2);
+        min-height: 52px;
+        padding: var(--tp-space-1) 0;
+        border: 0;
+        border-bottom: 1px solid var(--tp-color-border-soft);
+        border-radius: 0;
+        background: none;
+    }
+
+    #columns-visible-list .columns-order-index {
+        display: none;
+    }
+
+    .columns-drag-handle,
+    .columns-icon-btn {
+        width: 44px;
+        height: 44px;
+        border-color: transparent;
+        background: none;
+        color: var(--tp-color-text-muted);
+    }
+
+    /* The handle drags with a finger (proteins-list.js), not the page. */
+    .columns-drag-handle {
+        touch-action: none;
     }
 }
