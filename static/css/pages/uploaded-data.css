@@ -77,3 +77,10 @@
     font-size: var(--tp-font-size-sm);
     line-height: 1.5;
 }
+
+/* Phones: sections sit on the shell's inset (mobile.css), not their own. */
+@media (max-width: 720px) {
+    .uploaded-data-section {
+        padding-inline: 0;
+    }
+}

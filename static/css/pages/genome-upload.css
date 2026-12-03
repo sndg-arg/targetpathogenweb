@@ -520,3 +520,17 @@
     font-weight: 500;
     color: var(--tp-color-text-muted);
 }
+
+/* Phones: sections sit on the shell's inset (mobile.css), not their own. */
+@media (max-width: 720px) {
+    .genome-upload-layout,
+    .genome-upload-details summary {
+        margin-inline: 0;
+    }
+}
+
+@media (max-width: 720px) {
+    .genome-upload-history {
+        padding-inline: 0;
+    }
+}

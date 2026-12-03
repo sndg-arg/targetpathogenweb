@@ -1237,3 +1237,13 @@
     font-size: var(--tp-font-size-sm);
     color: var(--tp-color-text-secondary);
 }
+
+/* Phones: the 3D viewer runs edge to edge, like the bacterial page's. */
+@media (max-width: 720px) {
+    .hs-stage {
+        min-height: 360px;
+        margin-inline: calc(-1 * var(--tp-space-4));
+        border-width: 1px 0;
+        border-radius: 0;
+    }
+}

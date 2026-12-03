@@ -133,3 +133,11 @@
         display: none;
     }
 }
+
+/* Phones: sections sit on the shell's inset (mobile.css), not their own. */
+@media (max-width: 720px) {
+    .atlas-panel,
+    .atlas-footnote {
+        padding-inline: 0;
+    }
+}

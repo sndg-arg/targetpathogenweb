@@ -222,7 +222,12 @@
         display: none !important;
     }
 
-    /* Tables run edge to edge and scroll sideways inside. */
+    /* Tables run edge to edge and scroll sideways inside; on a phone that
+       needs no hint pill. */
+    .tp-table-scroll-hint {
+        display: none !important;
+    }
+
     .tp-table-shell {
         margin-inline: calc(-1 * var(--tp-space-4));
         border-right: 0;

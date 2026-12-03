@@ -724,3 +724,12 @@
 .activity-footnote a:hover {
     color: var(--tp-color-link-hover);
 }
+
+/* Phones: sections sit on the shell's inset (mobile.css), not their own. */
+@media (max-width: 720px) {
+    .activity-kpi-row,
+    .activity-panel,
+    .activity-footnote {
+        padding-inline: 0;
+    }
+}

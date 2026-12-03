@@ -188,3 +188,12 @@ body.profile-modal-open {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* Phones: sections sit on the shell's inset (mobile.css), not their own. */
+@media (max-width: 720px) {
+    .profile-block,
+    .profile-contact {
+        padding-inline: 0;
+        margin-inline: 0;
+    }
+}

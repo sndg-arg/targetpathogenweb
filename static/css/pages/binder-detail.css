@@ -491,3 +491,10 @@
     font-size: var(--tp-font-size-sm);
     color: var(--tp-color-text-secondary);
 }
+
+/* Phones: sections sit on the shell's inset (mobile.css), not their own. */
+@media (max-width: 720px) {
+    .binder-card {
+        padding-inline: 0;
+    }
+}

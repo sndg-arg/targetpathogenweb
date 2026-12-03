@@ -275,3 +275,10 @@
         padding-left: 0;
     }
 }
+
+/* Phones: sections sit on the shell's inset (mobile.css), not their own. */
+@media (max-width: 720px) {
+    .customparam-layout {
+        margin-inline: 0;
+    }
+}

@@ -153,3 +153,11 @@
         align-items: stretch;
     }
 }
+
+/* Phones: sections sit on the shell's inset (mobile.css), not their own. */
+@media (max-width: 720px) {
+    .af-form,
+    .af-empty-hint {
+        margin-inline: 0;
+    }
+}
