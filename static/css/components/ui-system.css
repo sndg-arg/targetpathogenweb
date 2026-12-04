@@ -1751,7 +1751,8 @@ button.tp-chip:hover,
     }
 
     .tp-breadcrumb-item:last-child {
-        flex: 0 1 auto;
+        flex: 0 0 auto;
+        max-width: 55%;
     }
 }
 
