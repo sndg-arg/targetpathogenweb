@@ -97,6 +97,7 @@
 
     function showTooltip(el) {
         if (!getTitle(el).trim()) return;
+        openedByTouch = false;
         activeEl = el;
         positionTooltip(el);
     }
@@ -108,22 +109,86 @@
         }
     }
 
+    /* Touch: a finger has no hover, so a tooltip never opens from touching,
+       scrolling past or focusing. Explanations (non-interactive elements
+       with a tooltip) get a small info mark and open with a tap; the next
+       tap or a scroll closes them. Buttons and links just act. */
+    const INTERACTIVE = "a, button, input, select, textarea, summary, label, [role='tab'], [role='button'], [onclick]";
+    let lastTouchAt = 0;
+    let openedByTouch = false;
+
+    function isTouchEvent(event) {
+        return event.pointerType === "touch" || event.pointerType === "pen";
+    }
+
+    function isExplanation(el) {
+        if (el.matches(".section-help-icon")) return true;
+        // "Click to interact" and the like are instructions for a mouse, not explanations.
+        if (/^(click|double-click|drag|scroll|hover)/i.test(getTitle(el).trim())) return false;
+        return !el.closest(INTERACTIVE) && !el.querySelector(INTERACTIVE);
+    }
+
+    function markExplanations() {
+        document.querySelectorAll("[data-tp-native-title]").forEach(function (el) {
+            if (el.classList.contains("tp-has-info") || el.matches(".section-help-icon") || !isExplanation(el)) return;
+            const text = getTitle(el).trim();
+            const own = (el.textContent || "").replace(/\s+/g, " ").trim();
+            // Skip tooltips that only repeat what is already on screen.
+            if (!text || own.indexOf(text) !== -1 || own.indexOf(text.split(": ").pop()) !== -1) return;
+            if (window.getComputedStyle(el, "::after").content !== "none") return;
+            el.classList.add("tp-has-info");
+            const display = window.getComputedStyle(el).display;
+            if (display.indexOf("inline") !== 0) {
+                el.classList.add("tp-has-info--corner");
+                if (window.getComputedStyle(el).position === "static") el.classList.add("tp-has-info--anchor");
+            }
+        });
+    }
+
+    if (window.matchMedia("(hover: none)").matches) {
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", markExplanations);
+        } else {
+            markExplanations();
+        }
+    }
+
+    document.addEventListener("pointerdown", function (event) {
+        if (isTouchEvent(event)) lastTouchAt = Date.now();
+    }, true);
+
+    document.addEventListener("click", function (event) {
+        if (Date.now() - lastTouchAt > 1000 || !(event.target instanceof Element)) return;
+        const el = event.target.closest("[data-tp-native-title]");
+        if (el && isExplanation(el)) {
+            if (activeEl === el) {
+                hideTooltip(el);
+            } else {
+                showTooltip(el);
+                openedByTouch = true;
+            }
+            return;
+        }
+        if (activeEl) hideTooltip(activeEl);
+    }, true);
+
     document.addEventListener("pointerover", function (event) {
-        if (!(event.target instanceof Element)) return;
+        if (isTouchEvent(event) || !(event.target instanceof Element)) return;
         const el = event.target.closest("[data-tp-native-title]");
         if (el && event.relatedTarget instanceof Node && el.contains(event.relatedTarget)) return;
         if (el) showTooltip(el);
     });
 
     document.addEventListener("pointerout", function (event) {
-        if (!(event.target instanceof Element)) return;
+        if (isTouchEvent(event) || !(event.target instanceof Element)) return;
         const el = event.target.closest("[data-tp-native-title]");
         if (el && event.relatedTarget instanceof Node && el.contains(event.relatedTarget)) return;
         if (el) hideTooltip(el);
     });
 
     document.addEventListener("focusin", function (event) {
-        if (!(event.target instanceof Element)) return;
+        // Focus that follows a tap is not keyboard navigation.
+        if (Date.now() - lastTouchAt < 1000 || !(event.target instanceof Element)) return;
         const el = event.target.closest("[data-tp-native-title]");
         if (el) showTooltip(el);
     });
@@ -139,6 +204,10 @@
     });
 
     document.addEventListener("scroll", function () {
+        if (activeEl && openedByTouch) {
+            hideTooltip(activeEl);
+            return;
+        }
         if (activeEl) positionTooltip(activeEl);
     }, true);
 })();

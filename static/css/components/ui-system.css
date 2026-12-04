@@ -2914,3 +2914,35 @@ a.metric-pill:focus-visible .metric-pill-jump {
     width: 18px;
     height: 18px;
 }
+
+/* Touch screens: an element whose tooltip explains it (page-chrome-init.js
+   adds .tp-has-info) shows a small info mark and opens it with a tap. */
+@media (hover: none) {
+    .tp-has-info {
+        cursor: help;
+    }
+
+    .tp-has-info::after {
+        content: "";
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        margin-left: var(--tp-space-1);
+        vertical-align: -2px;
+        background: currentColor;
+        opacity: 0.45;
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6.25'/%3E%3Cpath d='M8 7v4.5'/%3E%3Ccircle cx='8' cy='5' r='0.01' stroke-width='2'/%3E%3C/svg%3E") center / contain no-repeat;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6.25'/%3E%3Cpath d='M8 7v4.5'/%3E%3Ccircle cx='8' cy='5' r='0.01' stroke-width='2'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+
+    .tp-has-info--anchor {
+        position: relative;
+    }
+
+    .tp-has-info--corner::after {
+        position: absolute;
+        top: var(--tp-space-1);
+        right: var(--tp-space-1);
+        margin: 0;
+    }
+}
