@@ -1099,13 +1099,70 @@ a.hero-chip.tp-chip--link .tp-chip-acc {
         scroll-snap-align: start;
     }
 
-    .binder-card-actions--mini {
-        flex-direction: column;
+    /* The whole ligand card opens its detail (its Detail link stretches
+       over the card); the source database is a quiet text link. */
+    .binder-best-card,
+    .binder-mini-card {
+        position: relative;
     }
 
-    .binder-card-actions--mini .binder-card-action {
-        justify-content: center;
-        width: 100%;
+    .binder-best-card .binder-card-action:not(.binder-card-action--external),
+    .binder-mini-card .binder-card-action:not(.binder-card-action--external) {
+        position: static;
+        width: 0;
+        min-height: 0;
+        height: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .binder-best-card .binder-card-action:not(.binder-card-action--external) > *,
+    .binder-mini-card .binder-card-action:not(.binder-card-action--external) > * {
+        display: none;
+    }
+
+    .binder-best-card .binder-card-action:not(.binder-card-action--external)::after,
+    .binder-mini-card .binder-card-action:not(.binder-card-action--external)::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+    }
+
+    .binder-best-copy strong::after,
+    .binder-mini-name::after {
+        content: " ›";
+        color: var(--tp-color-text-soft);
+    }
+
+    .binder-mini-name {
+        color: var(--tp-color-link);
+    }
+
+    .binder-best-mol,
+    .binder-mini-mol,
+    .binder-card-action--external {
+        position: relative;
+        z-index: 1;
+    }
+
+    .binder-card-actions,
+    .binder-card-actions--mini {
+        gap: 0;
+        margin-top: var(--tp-space-1);
+    }
+
+    .binder-card-actions .binder-card-action--external.btn {
+        justify-content: flex-start;
+        width: auto;
+        min-height: 0;
+        padding: var(--tp-space-1) 0;
+        border: 0;
+        background: transparent !important;
+        color: var(--tp-color-link) !important;
+        font-size: var(--tp-font-size-xs);
+        font-weight: 500;
     }
 }
 
@@ -2205,15 +2262,64 @@ body.residue-modal-open {
         background: none;
     }
 
-    /* Structure actions: a wrapping row of buttons at their own width. */
+    /* Structure actions: Full viewer as the one button, the downloads as
+       plain list rows (no scattered boxes), and the structure picker last,
+       right above the viewer it switches. */
     .structure-actions {
         display: flex;
-        flex-wrap: wrap;
-        gap: var(--tp-space-2);
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
     }
 
-    .structure-actions .btn,
-    .structure-actions a {
-        width: auto;
+    .structure-actions .structure-fullscreen-link {
+        order: -2;
+        width: 100%;
+        margin-bottom: var(--tp-space-3);
+    }
+
+    .structure-actions .structure-download-menu,
+    .structure-actions a.structure-download-btn {
+        order: -1;
+    }
+
+    .structure-actions .structure-picker {
+        margin-top: var(--tp-space-3);
+    }
+
+    .structure-actions .structure-picker-btn {
+        width: 100%;
+        max-width: none;
+    }
+
+    .structure-actions .structure-picker + .structure-download-btn,
+    .structure-actions .structure-picker + .structure-download-menu {
+        margin-left: 0;
+    }
+
+    .structure-actions .structure-download-menu > summary.btn,
+    .structure-actions a.structure-download-btn {
+        justify-content: flex-start;
+        width: 100%;
+        min-width: 0;
+        min-height: 48px;
+        padding: 0;
+        border: 0;
+        border-bottom: 1px solid var(--tp-color-border-soft) !important;
+        border-radius: 0;
+        background: transparent !important;
+        color: var(--tp-color-text-primary) !important;
+        font-weight: 500;
+        transform: none;
+    }
+
+    .structure-actions .structure-download-menu > summary.btn,
+    .structure-actions .structure-picker + a.structure-download-btn,
+    .structure-actions > a.structure-download-btn:first-child {
+        border-top: 1px solid var(--tp-color-border-soft) !important;
+    }
+
+    .structure-actions .structure-download-menu > summary .structure-picker-chevron {
+        margin-left: auto;
     }
 }

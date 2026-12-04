@@ -5,8 +5,8 @@
 {% load custom_tags %}
 
 {% block head %}
-    <link rel="stylesheet" href="{% static 'css/components/protein-page.css' %}?v=20261204-mobile1">
-    <link rel="stylesheet" href="{% static 'css/pages/protein-detail.css' %}?v=20261204-mobile1">
+    <link rel="stylesheet" href="{% static 'css/components/protein-page.css' %}?v=20261204-mobile2">
+    <link rel="stylesheet" href="{% static 'css/pages/protein-detail.css' %}?v=20261204-mobile2">
     <link rel="stylesheet" href="{% static 'css/components/pocket-list.css' %}?v=20261025-inspector">
 {% endblock %}
 
@@ -270,7 +270,7 @@
             <section class="protein-card metabolic-browser-card" id="section-metabolic-context">
                 <div class="section-head">
                     <div>
-                        <h2>{% trans "Metabolic context" %}{% trans "This network is curated, not automatically generated. Hover the values below for details." as metabolic_help %}{% include "components/ui/section_help.html" with text=metabolic_help %}</h2>
+                        <h2>{% trans "Metabolic context" %}{% trans "This network is curated, not automatically generated. Hover or tap the values below for details." as metabolic_help %}{% include "components/ui/section_help.html" with text=metabolic_help %}</h2>
                         <p class="section-subtitle">{% trans "Its place in the curated genome-scale metabolic network." %}</p>
                     </div>
                     {% if metabolic_context.in_network %}

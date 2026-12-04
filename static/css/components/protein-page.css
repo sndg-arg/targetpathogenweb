@@ -2215,6 +2215,19 @@ body.binder-mol-modal-open {
         min-width: 0;
     }
 
+    /* "Open crystal" reads as a link inside the card, not a boxed button. */
+    .binder-crystal-viewer.btn {
+        position: relative;
+        z-index: 1;
+        min-height: 0;
+        padding: var(--tp-space-1) 0;
+        border: 0;
+        background: transparent !important;
+        color: var(--tp-color-link) !important;
+        font-size: var(--tp-font-size-sm);
+        font-weight: 500;
+    }
+
     .binder-tbl tbody tr.binder-tbl__row > td[data-label]::before {
         content: attr(data-label) " ";
         color: var(--tp-color-text-muted);
