@@ -1746,13 +1746,14 @@ button.tp-chip:hover,
         content: none;
     }
 
+    /* The parent gives way first (down to a stub), then the current page. */
     .tp-breadcrumb-item:nth-last-child(2) {
-        flex: 0 3 auto;
+        flex: 0 1000 auto;
+        min-width: 3em;
     }
 
     .tp-breadcrumb-item:last-child {
-        flex: 0 0 auto;
-        max-width: 55%;
+        flex: 0 1 auto;
     }
 }
 
