@@ -1582,6 +1582,87 @@ body.viewer-settings-open { overflow: hidden; }
         animation: none;
     }
 
+    /* Thumb bar: every control is a tab, icon over a short label, all
+       visible at once. Pinch zooms, so the +/- buttons go. */
+    .sv-toolbar {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        gap: 0;
+        padding: 0 0 env(safe-area-inset-bottom, 0px);
+        overflow: visible;
+    }
+
+    .sv-toolbar .sv-tb-sep,
+    .sv-toolbar .sv-tb-btn.sv-tb-zoom {
+        display: none;
+    }
+
+    .sv-toolbar .sv-mode-group {
+        display: contents;
+    }
+
+    .sv-toolbar .sv-color-picker {
+        display: flex;
+        max-width: none;
+    }
+
+    .sv-toolbar :is(.sv-tb-btn, .sv-mode-btn, .sv-struct-picker-btn) {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        width: 100%;
+        min-width: 0;
+        height: 56px;
+        padding: 0;
+        border-radius: 0;
+        background: transparent;
+        color: var(--sv-overlay-text);
+        font-size: var(--tp-font-size-2xs);
+        font-weight: 500;
+        opacity: 0.66;
+        transform: none;
+    }
+
+    .sv-toolbar :is(.sv-tb-btn, .sv-mode-btn, .sv-struct-picker-btn):hover {
+        background: transparent;
+        transform: none;
+    }
+
+    .sv-toolbar :is(.sv-tb-btn, .sv-mode-btn, .sv-struct-picker-btn):disabled {
+        opacity: 0.3;
+    }
+
+    .sv-toolbar .sv-tb-icon {
+        width: 20px;
+        height: 20px;
+    }
+
+    .sv-toolbar .sv-tb-phone-label,
+    .sv-toolbar .sv-tb-phone-icon {
+        display: block;
+    }
+
+    /* On: the tab lights up in the accent, no filled pill. */
+    .sv-toolbar :is(.sv-tb-btn.sv-tb-active, .sv-tb-btn[aria-pressed="true"], .sv-mode-btn.is-active),
+    .sv-toolbar .sv-struct-picker-btn[aria-expanded="true"] {
+        background: transparent;
+        color: var(--tp-color-accent-line);
+        opacity: 1;
+    }
+
+    .sv-toolbar #sv-color-label,
+    .sv-toolbar .sv-struct-picker-chevron {
+        display: none;
+    }
+
+    .sv-toolbar .sv-color-picker-key {
+        color: inherit;
+        font-weight: 500;
+    }
+
     body:has(.sv-toolbar) .tp-agent-fab,
     body:has(.sv-toolbar) .tp-agent-fab-ring {
         bottom: calc(var(--tp-space-8) + var(--tp-space-6) + env(safe-area-inset-bottom, 0px));
@@ -1678,4 +1759,11 @@ body.sv-split-active .tp-agent-fab-ring {
 .sv-struct-picker-btn[aria-disabled="true"] {
     cursor: not-allowed;
     opacity: 0.55;
+}
+
+/* Phone-only parts of the toolbar tabs (labels under icon buttons, icons
+   over the view-mode words); the phone block above shows them. */
+.sv-tb-phone-label,
+.sv-tb-phone-icon {
+    display: none;
 }
