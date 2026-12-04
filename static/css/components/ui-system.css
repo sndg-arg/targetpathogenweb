@@ -2863,3 +2863,54 @@ a.metric-pill:focus-visible .metric-pill-jump {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
 }
+
+/* ── Password field (js/global/password-reveal.js): an eye inside the
+   field's right edge shows or hides what was typed. ── */
+.tp-password {
+    position: relative;
+    display: block;
+    width: 100%;
+}
+
+.tp-password input:is([type="password"], [type="text"]) {
+    width: 100%;
+    padding-right: 44px;
+}
+
+/* Edge's own reveal would make a second eye. */
+.tp-password input::-ms-reveal {
+    display: none;
+}
+
+.tp-password-toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 0 var(--tp-radius-sm) var(--tp-radius-sm) 0;
+    background: none;
+    color: var(--tp-color-text-muted);
+    cursor: pointer;
+    transition: color var(--tp-ui-motion-fast) var(--tp-ui-ease-standard);
+}
+
+.tp-password-toggle:hover,
+.tp-password-toggle[aria-pressed="true"] {
+    color: var(--tp-color-text-primary);
+}
+
+.tp-password-toggle:focus-visible {
+    outline: none;
+    box-shadow: var(--tp-focus-outline);
+}
+
+.tp-password-toggle svg {
+    width: 18px;
+    height: 18px;
+}

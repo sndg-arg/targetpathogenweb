@@ -470,6 +470,35 @@ code.genomes-meta-item {
         background: var(--tp-color-surface-soft);
     }
 
+    /* Reads as a list of things to open: a band between cards, the
+       name in link color and a chevron beside it. */
+    .genome-list-card .table tbody tr.genome-row {
+        position: relative;
+        border-top: 0;
+        border-bottom: var(--tp-space-2) solid var(--tp-color-surface-soft);
+    }
+
+    .genome-list-card .table tbody tr.genome-row::after {
+        content: "";
+        position: absolute;
+        top: calc(var(--tp-space-4) + 8px);
+        right: calc(var(--tp-space-4) + 2px);
+        width: var(--tp-chevron-size);
+        height: var(--tp-chevron-size);
+        border-top: var(--tp-chevron-stroke) solid var(--tp-color-text-muted);
+        border-right: var(--tp-chevron-stroke) solid var(--tp-color-text-muted);
+        transform: rotate(45deg);
+        pointer-events: none;
+    }
+
+    .genome-list-card .table tbody tr.genome-row > td.genomes-name {
+        padding-right: var(--tp-space-6);
+    }
+
+    .genomes-name a {
+        color: var(--tp-color-link);
+    }
+
     .genome-list-card .table tbody tr.genome-row > td {
         position: static;
         display: block;

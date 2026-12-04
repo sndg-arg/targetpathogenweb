@@ -17,9 +17,11 @@
                 </p>
                 <p class="home-hero-figures">{% blocktrans count total=total_genomes %}{{ total }} genome{% plural %}{{ total }} genomes{% endblocktrans %} <span aria-hidden="true">·</span> {{ total_proteins_display }} {% trans "proteins" %}</p>
                 <div class="home-hero-actions">
-                    {% url 'tpwebapp:genomes_list' as open_genomes_href %}
-                    {% trans "Browse genomes" as open_genomes_label %}
-                    {% include "components/buttons/action.html" with variant="primary" href=open_genomes_href label=open_genomes_label icon_template="components/icons/arrow_right.html" %}
+                    {# Text then arrow, like the links beside it and "Explore proteins" on a genome. #}
+                    <a href="{% url 'tpwebapp:genomes_list' %}" class="btn tp-btn tp-btn--primary tp-btn-with-icon">
+                        <span>{% trans "Browse genomes" %}</span>
+                        <span class="tp-btn-icon" aria-hidden="true">{% include "components/icons/arrow_right.html" %}</span>
+                    </a>
                     {% if perms.tpweb.can_upload_genome %}<a class="home-hero-link" href="{% url 'tpwebapp:genome_upload' %}">{% trans "Upload a genome" %} <span aria-hidden="true">→</span></a>{% endif %}
                     <a class="home-hero-link" href="{% url 'tpwebapp:form' %}" title="{% trans 'Nucleotide or protein BLAST against a genome you choose.' %}">{% trans "BLAST a genome" %} <span aria-hidden="true">→</span></a>
                 </div>

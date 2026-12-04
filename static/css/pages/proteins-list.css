@@ -3802,6 +3802,33 @@ body.is-resizing-column * {
         background: var(--tp-color-surface-soft);
     }
 
+    /* Reads as a list of things to open: a band between cards, the
+       accession in link color and a chevron on the head line. */
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row {
+        border-bottom: var(--tp-space-2) solid var(--tp-color-surface-soft);
+    }
+
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row::after {
+        content: "";
+        position: absolute;
+        top: calc(var(--tp-space-4) + 8px);
+        right: calc(var(--tp-space-4) + 2px);
+        width: var(--tp-chevron-size);
+        height: var(--tp-chevron-size);
+        border-top: var(--tp-chevron-stroke) solid var(--tp-color-text-muted);
+        border-right: var(--tp-chevron-stroke) solid var(--tp-color-text-muted);
+        transform: rotate(45deg);
+        pointer-events: none;
+    }
+
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td.acc-col a {
+        color: var(--tp-color-link);
+    }
+
+    .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td.gene-col {
+        margin-right: var(--tp-space-5);
+    }
+
     /* Evidence line: label left, value right. */
     .proteins-page :is(#proteins_table, #human-proteins-table) tbody tr.protein-row > td {
         position: static;
