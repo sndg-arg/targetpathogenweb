@@ -144,6 +144,7 @@
     .tp-view-head-actions {
         flex-wrap: wrap;
         gap: var(--tp-space-2);
+        order: 1;
     }
 
     .tp-view-head-actions > * {

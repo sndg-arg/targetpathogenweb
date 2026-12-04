@@ -732,4 +732,17 @@
     .activity-footnote {
         padding-inline: 0;
     }
+
+    /* KPIs two a line, unboxed, like the site's metrics. */
+    .activity-kpi-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--tp-space-5) var(--tp-space-4);
+    }
+
+    .activity-kpi-card {
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+    }
 }

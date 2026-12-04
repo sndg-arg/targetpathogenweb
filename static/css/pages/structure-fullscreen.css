@@ -1566,7 +1566,26 @@ body.viewer-settings-open { overflow: hidden; }
         transform: translateX(0);
     }
 
-    .sv-toolbar { max-width: calc(100vw - 20px); overflow-x: auto; }
+    /* The toolbar is a bar along the bottom edge, the assistant button
+       sits above it instead of over its last buttons. */
+    .sv-toolbar {
+        right: 0;
+        bottom: 0;
+        left: 0;
+        max-width: none;
+        justify-content: flex-start;
+        padding: var(--tp-space-1) var(--tp-space-2) calc(var(--tp-space-1) + env(safe-area-inset-bottom, 0px));
+        overflow-x: auto;
+        border-width: 1px 0 0;
+        border-radius: 0;
+        transform: none;
+        animation: none;
+    }
+
+    body:has(.sv-toolbar) .tp-agent-fab,
+    body:has(.sv-toolbar) .tp-agent-fab-ring {
+        bottom: calc(var(--tp-space-8) + var(--tp-space-6) + env(safe-area-inset-bottom, 0px));
+    }
 }
 
 /* ── Motion ── */
