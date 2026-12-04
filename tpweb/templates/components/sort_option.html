@@ -1,0 +1,7 @@
+{% load i18n %}{# One row of a phone Sort sheet. url, label, key; sort + dir = the current sort; text: A → Z instead of low → high. #}
+<li>
+    <a href="{{ url }}" class="protein-sort-option{% if sort == key %} is-current{% endif %}">
+        <span>{{ label }}</span>
+        {% if sort == key %}<span class="protein-sort-dir">{% if text %}{% if dir == 'asc' %}A → Z{% else %}Z → A{% endif %}{% elif dir == 'asc' %}{% trans "Low → high" %}{% else %}{% trans "High → low" %}{% endif %}</span>{% endif %}
+    </a>
+</li>
