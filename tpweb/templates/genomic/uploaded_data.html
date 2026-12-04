@@ -32,8 +32,8 @@
         {% if columns %}
         <div class="uploaded-data-actions">
             <a class="btn tp-btn tp-btn--primary tp-btn-with-icon" href="{% url 'tpwebapp:protein_list' genome=genome %}">
-                <span class="tp-btn-icon" aria-hidden="true">{% include "components/icons/arrow_right.html" %}</span>
                 <span>{% trans "Explore proteins" %}</span>
+                <span class="tp-btn-icon" aria-hidden="true">{% include "components/icons/arrow_right.html" %}</span>
             </a>
             {% if can_upload %}
             <a class="uploaded-data-link" href="{% url 'tpwebapp:customparam' genome=genome %}">{% trans "Add my own data" %}</a>
