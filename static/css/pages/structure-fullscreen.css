@@ -1566,6 +1566,26 @@ body.viewer-settings-open { overflow: hidden; }
         transform: translateX(0);
     }
 
+    .sv-sidebar .sv-sidebar-close {
+        position: sticky;
+        top: var(--tp-space-2);
+        z-index: 2;
+        display: inline-flex;
+        align-self: flex-end;
+        flex-shrink: 0;
+        width: 44px;
+        height: 44px;
+        margin: var(--tp-space-2) var(--tp-space-2) -52px 0;
+        border-radius: var(--tp-radius-pill);
+        /* Stays readable over the panel text it floats on while scrolling. */
+        background: var(--tp-color-surface-muted) !important;
+        box-shadow: var(--tp-shadow-sm);
+    }
+
+    .sv-sidebar-head {
+        padding-right: var(--tp-space-8);
+    }
+
     /* The toolbar is a bar along the bottom edge, the assistant button
        sits above it instead of over its last buttons. */
     .sv-toolbar {
@@ -1765,5 +1785,10 @@ body.sv-split-active .tp-agent-fab-ring {
    over the view-mode words); the phone block above shows them. */
 .sv-tb-phone-label,
 .sv-tb-phone-icon {
+    display: none;
+}
+
+/* The panel's own close button exists only where the panel is an overlay. */
+.sv-sidebar-close {
     display: none;
 }

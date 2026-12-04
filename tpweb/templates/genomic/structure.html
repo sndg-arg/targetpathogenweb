@@ -4,7 +4,7 @@
 
 {% block head %}
     <link rel="stylesheet" href="{% static 'css/components/pocket-list.css' %}?v=20261025-inspector">
-    <link rel="stylesheet" href="{% static 'css/pages/structure-fullscreen.css' %}?v=20261204-mobile1">
+    <link rel="stylesheet" href="{% static 'css/pages/structure-fullscreen.css' %}?v=20261204-mobile3">
 {% endblock %}
 
 {% block body %}
@@ -252,6 +252,11 @@
 
     {# ── RIGHT: sidebar ── #}
     <aside class="sv-sidebar" id="sv-sidebar">
+        {# Phones: the panel covers the info button that opened it, so it carries its own close. #}
+        <button type="button" class="btn tp-btn tp-btn--ghost tp-btn--sm sv-sidebar-close" id="sv-sidebar-close"
+                aria-label="{% trans 'Close details' %}">
+            <span class="tp-btn-icon" aria-hidden="true">{% include "components/icons/x.html" %}</span>
+        </button>
         <div class="sv-sidebar-inner">
 
             <header class="sv-sidebar-head">
@@ -1008,6 +1013,17 @@ function jsloaded() {
 
         toggleBtn.addEventListener("click", function () {
             setOpen(!sidebar.classList.contains("is-open"));
+        });
+        var closeBtn = document.getElementById("sv-sidebar-close");
+        if (closeBtn) closeBtn.addEventListener("click", function () {
+            setOpen(false);
+            toggleBtn.focus();
+        });
+        // A tap on the structure beside the open panel closes it too.
+        document.addEventListener("pointerdown", function (ev) {
+            if (!sidebar.classList.contains("is-open") || sidebar.contains(ev.target) || toggleBtn.contains(ev.target)) return;
+            if (ev.target.closest(".tp-sheet, .tp-modal, .sv-struct-picker-menu")) return;
+            setOpen(false);
         });
         document.addEventListener("keydown", function (ev) {
             if (ev.key === "Escape" && sidebar.classList.contains("is-open")) setOpen(false);
