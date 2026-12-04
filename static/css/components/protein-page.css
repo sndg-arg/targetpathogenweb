@@ -2121,3 +2121,123 @@ body.binder-mol-modal-open {
         width: auto;
     }
 }
+
+/* ── Phones: ligand evidence ──────────────────────────────────────────
+   Source tabs on one line that scrolls (sources with no records are
+   dropped), and each ligand record is a card instead of a 960px row. */
+@media (max-width: 720px) {
+    .binders-tabs {
+        flex-wrap: nowrap;
+        gap: var(--tp-space-5);
+        margin-inline: calc(-1 * var(--tp-space-4));
+        padding-inline: var(--tp-space-4);
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .binders-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .binders-tabs .tp-tab {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    .binders-tabs .tp-tab:disabled {
+        display: none;
+    }
+
+    .binder-filter-bar {
+        padding-inline: var(--tp-space-4);
+    }
+
+    .binders-panel .binder-table-wrap:not(.tp-table-shell--with-export),
+    .binders-panel .binder-table-wrap .tp-table-shell__scroll {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .binder-tbl,
+    .binder-tbl tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .binder-tbl thead {
+        display: none;
+    }
+
+    .binder-tbl tbody tr.binder-tbl__row {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--tp-space-2);
+        padding: var(--tp-space-3) var(--tp-space-8) var(--tp-space-3) var(--tp-space-4);
+        border-bottom: 1px solid var(--tp-color-border-soft);
+    }
+
+    .binder-tbl tbody tr.binder-tbl__row::after {
+        content: "›";
+        position: absolute;
+        top: var(--tp-space-3);
+        right: var(--tp-space-4);
+        color: var(--tp-color-text-soft);
+        font-size: var(--tp-font-size-xl);
+        line-height: 1;
+    }
+
+    .binder-tbl tbody tr.binder-tbl__row > td {
+        display: block;
+        flex: 1 1 100%;
+        min-width: 0;
+        position: static;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+        background: transparent;
+        white-space: normal;
+    }
+
+    .binder-tbl tbody tr.binder-tbl__row > td.binder-tbl__name {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--tp-space-2);
+    }
+
+    .binder-tbl__name-main {
+        font-size: var(--tp-font-size-md);
+    }
+
+    .binder-tbl tbody tr.binder-tbl__row > td.binder-tbl__crystal {
+        min-width: 0;
+    }
+
+    .binder-tbl tbody tr.binder-tbl__row > td[data-label]::before {
+        content: attr(data-label) " ";
+        color: var(--tp-color-text-muted);
+        font-size: var(--tp-font-size-xs);
+        font-weight: 500;
+    }
+
+    .binder-tbl tbody tr.binder-tbl__row > td.binder-tbl__score {
+        text-align: left;
+    }
+
+    .binder-tbl tbody tr.binder-tbl__row > td.binder-tbl__props {
+        color: var(--tp-color-text-muted);
+        font-size: var(--tp-font-size-xs);
+    }
+
+    .binder-tbl tbody tr.binder-tbl__row > td:is(.binder-tbl__lipinski, .binder-tbl__pains) {
+        flex: 0 0 auto;
+    }
+
+    .binder-tbl tbody tr.binder-tbl__row > td.binder-tbl__smiles {
+        display: flex;
+        flex: 1 1 100%;
+        max-width: none;
+    }
+}

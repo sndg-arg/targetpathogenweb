@@ -25,7 +25,7 @@
                         <a href="{{ binder.external_url }}" class="tp-chip binder-tbl__source-link" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="{% trans 'Open candidate in ZINC' %}">{{ binder.external_label }}</a>
                         {% endif %}
                     </td>
-                    <td class="binder-tbl__score">
+                    <td class="binder-tbl__score" data-label="Tanimoto">
                         {% if binder.score is not None %}{{ binder.score|floatformat:3 }}{% else %}<span class="binder-tbl__score-empty">—</span>{% endif %}
                     </td>
                     <td class="binder-tbl__props">
@@ -35,12 +35,12 @@
                             <span class="binder-prop">TPSA&thinsp;{{ binder.props.tpsa }}</span>
                         {% else %}—{% endif %}
                     </td>
-                    <td>
+                    <td class="binder-tbl__lipinski">
                         {% if binder.props.lipinski_class %}
                             <span class="tp-chip {% if binder.props.lipinski_class == 'ok' %}tp-chip--success{% elif binder.props.lipinski_class == 'check' %}tp-chip--warning{% else %}tp-chip--danger{% endif %}">{{ binder.props.lipinski_label }}</span>
                         {% else %}—{% endif %}
                     </td>
-                    <td>
+                    <td class="binder-tbl__pains">
                         {% if binder.props %}
                             <span class="tp-chip {% if binder.props.pains_alert %}tp-chip--danger{% else %}tp-chip--success{% endif %}">{% if binder.props.pains_alert %}{{ binder.props.pains_label }}{% else %}✓ Clean{% endif %}</span>
                         {% else %}—{% endif %}

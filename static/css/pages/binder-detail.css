@@ -497,4 +497,13 @@
     .binder-card {
         padding-inline: 0;
     }
+
+    /* The molecule spans the screen, a little wider than tall. */
+    .binder-hero-mol {
+        width: 100%;
+    }
+
+    .binder-hero-mol .binder-svg-box {
+        aspect-ratio: 4 / 3;
+    }
 }

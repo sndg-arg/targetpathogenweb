@@ -26,8 +26,8 @@
                         <a href="{{ binder.external_url }}" class="tp-chip binder-tbl__source-link" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="{% trans 'Open compound in ChEMBL' %}">{{ binder.external_label }}</a>
                         {% endif %}
                     </td>
-                    {% if show_uniprot %}<td class="binder-tbl__uniprot">{{ binder.uniprot|default:"—" }}</td>{% endif %}
-                    <td class="binder-tbl__score">
+                    {% if show_uniprot %}<td class="binder-tbl__uniprot" data-label="{% trans 'Homolog' %}">{{ binder.uniprot|default:"—" }}</td>{% endif %}
+                    <td class="binder-tbl__score" data-label="pChEMBL">
                         {% if binder.score is not None %}
                             {{ binder.score|floatformat:2 }}
                             {% if binder.potency_estimate %}<span class="binder-tbl__score-sub" title="{% trans 'Estimated experimental potency, converted from pchembl (-log10 of the molar activity concentration).' %}">{{ binder.potency_estimate }}</span>{% endif %}
@@ -40,12 +40,12 @@
                             <span class="binder-prop">TPSA&thinsp;{{ binder.props.tpsa }}</span>
                         {% else %}—{% endif %}
                     </td>
-                    <td>
+                    <td class="binder-tbl__lipinski">
                         {% if binder.props.lipinski_class %}
                             <span class="tp-chip {% if binder.props.lipinski_class == 'ok' %}tp-chip--success{% elif binder.props.lipinski_class == 'check' %}tp-chip--warning{% else %}tp-chip--danger{% endif %}">{{ binder.props.lipinski_label }}</span>
                         {% else %}—{% endif %}
                     </td>
-                    <td>
+                    <td class="binder-tbl__pains">
                         {% if binder.props %}
                             <span class="tp-chip {% if binder.props.pains_alert %}tp-chip--danger{% else %}tp-chip--success{% endif %}">{% if binder.props.pains_alert %}{{ binder.props.pains_label }}{% else %}✓ Clean{% endif %}</span>
                         {% else %}—{% endif %}

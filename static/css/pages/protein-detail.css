@@ -1065,12 +1065,47 @@ a.hero-chip.tp-chip--link .tp-chip-acc {
 }
 
 @media (max-width: 720px) {
+    /* Best ligand on top, the other molecules in a row that scrolls sideways
+       (the desktop two-column split squeezed them into a sliver). */
+    .binder-intel-main {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
     .binder-best-body {
         grid-template-columns: 112px minmax(0, 1fr);
     }
 
     .binder-best-mol {
         width: 112px;
+    }
+
+    .binder-molecule-strip {
+        display: flex;
+        gap: var(--tp-space-2);
+        margin-inline: calc(-1 * var(--tp-space-4));
+        padding: 0 var(--tp-space-4) var(--tp-space-1);
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scroll-padding-inline: var(--tp-space-4);
+        scrollbar-width: none;
+    }
+
+    .binder-molecule-strip::-webkit-scrollbar {
+        display: none;
+    }
+
+    .binder-mini-card {
+        flex: 0 0 152px;
+        scroll-snap-align: start;
+    }
+
+    .binder-card-actions--mini {
+        flex-direction: column;
+    }
+
+    .binder-card-actions--mini .binder-card-action {
+        justify-content: center;
+        width: 100%;
     }
 }
 
