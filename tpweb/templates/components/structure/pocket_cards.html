@@ -154,3 +154,10 @@
         </details>
     </div>
 {% endif %}
+
+{% if empty_note and not structure_data.pockets and not structure_data.p2_pockets %}
+    {# A div around the note: [hidden] has to win over the note's own display. #}
+    <div class="js-structure-annotations" data-structure-key="{{ structure_key }}" {% if hidden %}hidden{% endif %}>
+        <p class="tp-state-note tp-state-note--empty">{% trans "No pockets were predicted on this structure. Other structures of this protein have them: switch structure above or in All structural evidence." %}</p>
+    </div>
+{% endif %}

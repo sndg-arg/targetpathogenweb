@@ -451,12 +451,12 @@
                         {% if structure.pockets or structure.p2_pockets or alt_structure.pockets or alt_structure.p2_pockets or pocket_structure.pockets or pocket_structure.p2_pockets %}
                         <aside class="structure-side" id="pocket-panel-details" aria-label="{% trans 'Predicted pockets' %}">
                             <p class="structure-side-hint">{% trans "Click a pocket to show it here; open one in the full viewer for its residues and properties." %}</p>
-                            {% include "components/structure/pocket_cards.html" with structure_data=structure structure_key="primary" layout="compact" full_link=True %}
+                            {% include "components/structure/pocket_cards.html" with structure_data=structure structure_key="primary" layout="compact" full_link=True empty_note=True %}
                             {% if alt_structure %}
-                                {% include "components/structure/pocket_cards.html" with structure_data=alt_structure structure_key="alt" hidden=True layout="compact" full_link=True %}
+                                {% include "components/structure/pocket_cards.html" with structure_data=alt_structure structure_key="alt" hidden=True layout="compact" full_link=True empty_note=True %}
                             {% endif %}
                             {% if pocket_structure %}
-                                {% include "components/structure/pocket_cards.html" with structure_data=pocket_structure structure_key=pocket_structure_slot hidden=True layout="compact" full_link=True %}
+                                {% include "components/structure/pocket_cards.html" with structure_data=pocket_structure structure_key=pocket_structure_slot hidden=True layout="compact" full_link=True empty_note=True %}
                             {% endif %}
                         </aside>
                         {% endif %}

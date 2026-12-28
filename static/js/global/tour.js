@@ -249,8 +249,13 @@
         try { return JSON.parse(read(kind, key) || "null"); } catch (e) { return null; }
     }
 
-    function saveState(index) {
-        store("sessionStorage", STATE_KEY, JSON.stringify({ name: tourName, step: index }));
+    // `moving`: the tour is about to load another page and should resume
+    // there. Without it, a saved step is only this page's: coming back to a
+    // page later (browser back, a link) must not drop you mid-tour.
+    function saveState(index, moving) {
+        var state = { name: tourName, step: index };
+        if (moving) state.at = Date.now();
+        store("sessionStorage", STATE_KEY, JSON.stringify(state));
     }
 
     function linkOf(selector) {
@@ -355,7 +360,7 @@
 
     function navigate(href, nextIndex) {
         closeDrawer();
-        saveState(nextIndex);
+        saveState(nextIndex, true);
         window.location.href = href;
     }
 
@@ -370,7 +375,7 @@
             var form = document.querySelector(step.submit);
             if (form) {
                 closeDrawer();
-                saveState(current + 1);
+                saveState(current + 1, true);
                 if (form.requestSubmit) form.requestSubmit(); else form.submit();
                 return;
             }
@@ -572,6 +577,8 @@
         var trigger = ev.target.closest && ev.target.closest("[data-tp-tour-start]");
         if (!trigger) return;
         var name = trigger.getAttribute("data-tp-tour-start") || "main";
+        // Always from step 1: forget any tour left half-way.
+        store("sessionStorage", STATE_KEY, null);
         if (name === "main") return;
         if (TOURS[name] && TOURS[name].some(function (s) { return s.page === page; })) {
             ev.preventDefault();
@@ -599,7 +606,8 @@
     }
 
     var saved = readJSON("sessionStorage", STATE_KEY);
-    if (saved && TOURS[saved.name]) {
+    store("sessionStorage", STATE_KEY, null);
+    if (saved && TOURS[saved.name] && saved.at && Date.now() - saved.at < 60000) {
         tourName = saved.name;
         steps = TOURS[saved.name];
         var step = steps[saved.step];
@@ -609,7 +617,6 @@
             if (i >= 0) { show(i); return; }
         }
         // Left the tour's path (another page or a dead end): stop quietly.
-        store("sessionStorage", STATE_KEY, null);
         return;
     }
 
