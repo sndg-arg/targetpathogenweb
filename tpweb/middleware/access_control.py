@@ -35,6 +35,7 @@ PUBLIC_URL_NAMES = frozenset(
         "index",
         "data_sources",
         "about_us",
+        "guide",
         "design_system",
         "assembly",
         "assembly_targets",

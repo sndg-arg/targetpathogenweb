@@ -1923,12 +1923,16 @@
             {% endif %}
             {% with url_name=request.resolver_match.url_name %}
             <div class="dropdown tp-topbar-desktop-about">
-                <button class="tp-topbar-desktop-link tp-topbar-desktop-link--menu {% if url_name == 'data_sources' or url_name == 'about_us' or url_name == 'design_system' %}active{% endif %}" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                <button class="tp-topbar-desktop-link tp-topbar-desktop-link--menu {% if url_name == 'guide' or url_name == 'data_sources' or url_name == 'about_us' or url_name == 'design_system' %}active{% endif %}" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                     <span class="tp-topbar-desktop-link-icon" aria-hidden="true">{% include "components/icons/info.html" %}</span>
                     <span>{% trans "About" %}</span>
                     <span class="tp-topbar-desktop-account-caret" aria-hidden="true">{% include "components/icons/chevron_down.html" %}</span>
                 </button>
                 <div class="dropdown-menu tp-topbar-desktop-account-menu">
+                    <a class="dropdown-item tp-topbar-desktop-account-item {% if url_name == 'guide' %}active{% endif %}" href="{% url 'tpwebapp:guide' %}">
+                        <span class="tp-topbar-desktop-account-item-icon" aria-hidden="true">{% include "components/icons/play.html" %}</span>
+                        {% trans "Guide" %}
+                    </a>
                     <a class="dropdown-item tp-topbar-desktop-account-item {% if url_name == 'data_sources' %}active{% endif %}" href="{% url 'tpwebapp:data_sources' %}">
                         <span class="tp-topbar-desktop-account-item-icon" aria-hidden="true">{% include "components/icons/flask.html" %}</span>
                         {% trans "Methodology" %}
@@ -2054,6 +2058,9 @@
                 </li>
                 {% endif %}
                 <li class="nav-item">
+                    <a class="nav-link{% if url_name == 'guide' %} is-active{% endif %}" {% if url_name == 'guide' %}aria-current="page"{% endif %} href="{% url 'tpwebapp:guide' %}">{% trans "Guide" %}</a>
+                </li>
+                <li class="nav-item">
                     <a class="nav-link{% if url_name == 'data_sources' %} is-active{% endif %}" {% if url_name == 'data_sources' %}aria-current="page"{% endif %} href="{% url 'tpwebapp:data_sources' %}">{% trans "Methodology" %}</a>
                 </li>
                 <li class="nav-item">
@@ -2141,6 +2148,7 @@
     {% block footer %}
     <div class="tp-footer-inner">
         <span>{% trans "Target Pathogen · Facultad de Ciencias Exactas y Naturales, Universidad de Buenos Aires" %}</span>
+        <a href="{% url 'tpwebapp:guide' %}">{% trans "Guide" %}</a>
         <a href="{% url 'tpwebapp:data_sources' %}">{% trans "Methodology" %}</a>
         <a href="{% url 'tpwebapp:about_us' %}">{% trans "About us" %}</a>
         <a href="{% url 'tpwebapp:about_us' %}#cite">{% trans "How to cite" %}</a>

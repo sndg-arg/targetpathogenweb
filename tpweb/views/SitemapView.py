@@ -9,6 +9,7 @@ SITEMAP_URL_NAMES = [
     "tpwebapp:index",
     "tpwebapp:about_us",
     "tpwebapp:data_sources",
+    "tpwebapp:guide",
     "tpwebapp:genomes_list",
 ]
 

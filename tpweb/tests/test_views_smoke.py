@@ -256,6 +256,10 @@ class StaticContentViewTests(LoggedInTestCase):
         response = self.client.get(reverse("tpwebapp:data_sources"))
         self.assertEqual(response.status_code, 200)
 
+    def test_guide_renders(self):
+        response = self.client.get(reverse("tpwebapp:guide"))
+        self.assertEqual(response.status_code, 200)
+
     def test_robots_txt_renders(self):
         response = self.client.get(reverse("tpwebapp:robots_txt"))
         self.assertEqual(response.status_code, 200)
