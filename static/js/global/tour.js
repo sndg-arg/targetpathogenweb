@@ -698,8 +698,6 @@
         if (card) card.classList.add("is-tracking");
         window.clearTimeout(trackTimer);
         trackTimer = window.setTimeout(function () {
-            if (layer) layer.classList.remove("is-tracking");
-            if (card) card.classList.remove("is-tracking");
         }, 150);
         place();
     }
@@ -1207,6 +1205,11 @@
 
     // The page glides instead of jumping: ease-in-out, a little longer for a
     // longer trip, and it gives way at once if the reader scrolls themselves.
+    function untrack() {
+        if (layer) layer.classList.remove("is-tracking");
+        if (card) card.classList.remove("is-tracking");
+    }
+
     function scrollPage(top, token) {
         var max = Math.max(document.documentElement.scrollHeight - window.innerHeight, 0);
         var to = Math.min(Math.max(top, 0), max);
@@ -1214,21 +1217,26 @@
         var delta = to - from;
         if (Math.abs(delta) < 2) return Promise.resolve();
         if (!motion()) { window.scrollTo(0, to); return Promise.resolve(); }
-        var span = Math.min(260 + Math.abs(delta) * 0.55, 820);
+        var span = Math.min(420 + Math.abs(delta) * 0.8, 1150);
         return new Promise(function (resolve) {
             var started = null;
             var last = from;
             function frame(now) {
                 if (started === null) started = now;
-                if (token !== undefined && token !== run) { resolve(); return; }
+                if (token !== undefined && token !== run) { untrack(); resolve(); return; }
                 // Someone grabbed the wheel: let them have it.
-                if (Math.abs(window.scrollY - last) > 2) { resolve(); return; }
+                if (Math.abs(window.scrollY - last) > 2) { untrack(); resolve(); return; }
                 var t = Math.min((now - started) / span, 1);
                 var eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
                 last = Math.round(from + delta * eased);
                 window.scrollTo(0, last);
+                if (layer && target) {
+                    layer.classList.add("is-tracking");
+                    if (card) card.classList.add("is-tracking");
+                    place();
+                }
                 if (t < 1) window.requestAnimationFrame(frame);
-                else resolve();
+                else { untrack(); resolve(); }
             }
             window.requestAnimationFrame(frame);
         });
@@ -1315,11 +1323,20 @@
             var to = scrollTargetFor();
             if (to === null) {
                 if (pass === 0) continue;
-                return;
+                break;
             }
             await scrollPage(to, token);
             if (token !== undefined && token !== run) return;
         }
+        // Everything the page was going to move has moved by now: one last
+        // look before the card shows, so the reader never sees it land and
+        // then shuffle.
+        await wait(motion() ? 240 : 0);
+        if (token !== undefined && token !== run) return;
+        if (!target || !present(target) || inFixedLayer(target)) return;
+        pinTop = pinnedBottom();
+        var late = scrollTargetFor();
+        if (late !== null) await scrollPage(late, token);
     }
 
     // One last look once everything has settled: if the page moved under the
@@ -1329,8 +1346,13 @@
             if (token !== run || !target || !present(target) || busy) return;
             if (inFixedLayer(target)) return;
             pinTop = pinnedBottom();
+            var r = rectOf();
+            // The card is up: follow the element where it ended up instead of
+            // moving the page under the reader. Only a highlight that left the
+            // screen altogether is worth another glide.
+            if (r.bottom > pinTop && r.top < window.innerHeight - 8) { place(); return; }
             var to = scrollTargetFor();
-            if (to === null) return;
+            if (to === null) { place(); return; }
             await scrollPage(to, token);
             place();
         }, 520);
@@ -1347,6 +1369,18 @@
             box.bottom = Math.max(box.bottom, a.bottom);
         }
         return box;
+    }
+
+    // The cut-out borrows the shape of what it frames: a square hole around a
+    // pill-shaped button is the detail that gives a tour away.
+    function spotRadius(node, pad) {
+        if (area) return "";
+        var raw = window.getComputedStyle(node).borderTopLeftRadius || "";
+        var value = parseFloat(raw);
+        if (!value || isNaN(value) || raw.indexOf("%") >= 0) return "";
+        if (value > 90) return "var(--tp-radius-pill)";
+        if (value < 3) return "";
+        return (value + pad) + "px";
     }
 
     function place() {
@@ -1372,6 +1406,7 @@
         spot.style.left = left + "px";
         spot.style.width = Math.max(Math.min(r.right + pad, vw) - left, 0) + "px";
         spot.style.height = Math.max(bottom - top, 0) + "px";
+        spot.style.borderRadius = spotRadius(target, pad);
         if (card.classList.contains("is-hidden")) return;
 
         card.classList.remove("is-top", "is-bottom", "is-center");
@@ -1561,12 +1596,34 @@
         // Forms that carry the page's query along must not send it again
         // (it would restart the tour on the next page).
         document.querySelectorAll("form input[type='hidden']").forEach(function (input) {
-            if (input.name === "tour" || input.name.indexOf("tour_") === 0) input.remove();
+            if (input.name === "tour" || input.name.indexOf("tour_") === 0) { input.remove(); return; }
+            // A form that posts the page's own query back (return_query) would
+            // carry the tour param along and restart the tour on the way back.
+            if (input.value && input.value.indexOf("tour=") >= 0) {
+                var carried = new URLSearchParams(input.value);
+                carried.delete("tour");
+                ["search", "genome", "proteins", "accession", "protein"].forEach(function (key) {
+                    carried.delete("tour_" + key);
+                });
+                input.value = carried.toString();
+            }
         });
         var query = params.toString();
         history.replaceState(null, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
+        var name = requested === "1" ? "main" : requested;
+        // Mid-tour already (a form posted back to this page): pick the step up
+        // where it was instead of starting the tour over.
+        var onIt = readJSON("sessionStorage", STATE_KEY);
         store("sessionStorage", STATE_KEY, null);
-        startTour(requested === "1" ? "main" : requested);
+        if (onIt && onIt.name === name && onIt.at && Date.now() - onIt.at < 180000 &&
+            TOURS[name] && TOURS[name][onIt.step] && TOURS[name][onIt.step].page === page) {
+            tourName = name;
+            steps = TOURS[name];
+            lastFocus = document.activeElement;
+            var at = nearestOnPage(onIt.step, 1);
+            if (at >= 0) { holdScroll(true); show(at); return; }
+        }
+        startTour(name);
         return;
     }
 
