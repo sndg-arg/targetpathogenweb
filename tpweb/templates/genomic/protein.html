@@ -72,6 +72,10 @@
                     {% endif %}
                 </div>
                 <div class="tp-view-head-actions">
+                    <button type="button" class="btn tp-btn tp-btn--secondary tp-btn-with-icon" data-tp-tour-start="protein" title="{% trans 'A walk through this page' %}">
+                        <span class="tp-btn-icon" aria-hidden="true">{% include "components/icons/play.html" %}</span>
+                        {% trans "Tour" %}
+                    </button>
                     <a href="{{ view_export_url }}" class="btn tp-btn tp-btn--secondary tp-btn-with-icon tp-view-export-link">
                         <span class="tp-btn-icon" aria-hidden="true">{% include "components/icons/download.html" %}</span>
                         {% trans "Download Excel summary" %}

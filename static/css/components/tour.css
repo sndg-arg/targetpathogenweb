@@ -120,3 +120,14 @@
         transition: none;
     }
 }
+
+/* End card: the detailed tours, one per row. */
+.tp-tour-choices {
+    display: grid;
+    gap: var(--tp-space-2);
+    margin-top: var(--tp-space-4);
+}
+
+.tp-tour-choices .tp-btn {
+    justify-content: flex-start;
+}

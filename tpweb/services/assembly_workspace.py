@@ -411,6 +411,11 @@ def _cached_score_proteins(assembly_name):
     return scored
 
 
+def scored_proteins(assembly_name):
+    """Every scored protein of a genome (cached rows, see _score_proteins)."""
+    return _cached_score_proteins(assembly_name)
+
+
 def score_single_protein(assembly_name, accession):
     """Evidence-convergence score row for one protein, for the agent's
     explain_target tool. _score_proteins' binder/structure/metabolic lookups

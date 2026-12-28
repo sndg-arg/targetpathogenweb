@@ -297,6 +297,8 @@ ACCOUNT_ADAPTER = "tpweb.adapters.AccountAdapters.AccountAdapter"
 # find). Subdomains are blocked too. Existing accounts are revoked by
 # migration 0099.
 TPW_BLOCKED_SIGNUP_DOMAINS = env.list("TPW_BLOCKED_SIGNUP_DOMAINS", default=["formtests.info"])
+# The onboarding tour (/tour) walks through the first genome this search finds.
+TPW_TOUR_GENOME_SEARCH = env("TPW_TOUR_GENOME_SEARCH", default="Pseudomonas")
 # https://django-allauth.readthedocs.io/en/latest/forms.html
 ACCOUNT_FORMS = {"signup": "tpweb.forms.UserSignupForm"}
 # https://django-allauth.readthedocs.io/en/latest/configuration.html

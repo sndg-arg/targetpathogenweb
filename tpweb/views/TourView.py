@@ -1,11 +1,79 @@
+from urllib.parse import urlencode
+
+from django.conf import settings
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.views import View
 
+from tpweb.services.assembly_workspace import scored_proteins
+from tpweb.services.genomes import build_genomes_dto, build_genomes_queryset, safe_int
+
+
+def pick_example_genome(genomes_dto):
+    """The richest genome in the list: curated analysis first, then most
+    proteins. None for an empty list."""
+    if not genomes_dto:
+        return None
+    return max(
+        genomes_dto,
+        key=lambda genome: (
+            bool(genome.get("has_curated_data")),
+            safe_int(genome.get("COUNT_CDS")),
+        ),
+    )
+
+
+def pick_example_protein(scored_rows):
+    """The protein with the most complete page: ligands measured on it, an
+    experimental structure, metabolic reactions and a pocket, in that order
+    of weight; then the triage score. None when nothing was scored."""
+    if not scored_rows:
+        return None
+
+    def completeness(row):
+        signals = " ".join(str(s) for s in row.get("signals") or []).lower()
+        return (
+            row.get("direct_count", 0) > 0,
+            "experimental structure" in signals,
+            "metabolic" in signals,
+            (row.get("pocket") or 0) > 0,
+            row.get("binder_count", 0) > 0,
+            row.get("score", 0),
+        )
+
+    return max(scored_rows, key=completeness)
+
 
 class TourStartView(View):
-    """/tour: opens the home page with ?tour=1, which starts the onboarding
-    tour (static/js/global/tour.js) from its first step."""
+    """/tour: starts the onboarding tour (static/js/global/tour.js) on the
+    home page, with the example it walks through: a genome matching
+    settings.TPW_TOUR_GENOME_SEARCH (Pseudomonas) and its most complete
+    protein, so every section of the protein page has something to show."""
 
     def get(self, request, *args, **kwargs):
-        return redirect(reverse("tpwebapp:index") + "?tour=1")
+        params = {"tour": "main"}
+        term = getattr(settings, "TPW_TOUR_GENOME_SEARCH", "Pseudomonas")
+        genomes = build_genomes_queryset(user=request.user, search_query=term)
+        genome = pick_example_genome(build_genomes_dto(genomes, user=request.user))
+        if genome is None:
+            genome = pick_example_genome(
+                build_genomes_dto(build_genomes_queryset(user=request.user), user=request.user)
+            )
+            term = genome["slug"] if genome else ""
+        if genome is not None:
+            params.update(
+                {
+                    "tour_search": term,
+                    "tour_genome": genome["slug"],
+                    "tour_proteins": reverse("tpwebapp:protein_list", args=[genome["slug"]]),
+                }
+            )
+            protein = pick_example_protein(scored_proteins(genome["internal_name"]))
+            if protein is not None:
+                params.update(
+                    {
+                        "tour_accession": protein["accession"],
+                        "tour_protein": reverse("tpwebapp:protein", args=[protein["bioentry_id"]]),
+                    }
+                )
+        return redirect(reverse("tpwebapp:index") + "?" + urlencode(params))

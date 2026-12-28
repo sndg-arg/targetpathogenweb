@@ -35,6 +35,10 @@
                     {% endif %}
                 </div>
                 <div class="tp-view-head-actions">
+                    <button type="button" class="btn tp-btn tp-btn--secondary tp-btn-with-icon" data-tp-tour-start="filters" title="{% trans 'How filters, columns and scoring work' %}">
+                        <span class="tp-btn-icon" aria-hidden="true">{% include "components/icons/play.html" %}</span>
+                        {% trans "Tour" %}
+                    </button>
                     {# Same filtered/sorted/scored view, two formats: Excel (every row + #}
                     {# a Data sources sheet) or a printable report with sources and references. #}
                     <a href="{{ view_export_url }}" class="btn tp-btn tp-btn--secondary tp-btn-with-icon tp-view-export-link"

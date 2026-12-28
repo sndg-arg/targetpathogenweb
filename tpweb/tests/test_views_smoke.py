@@ -258,7 +258,32 @@ class StaticContentViewTests(LoggedInTestCase):
 
     def test_tour_starts_on_the_home_page(self):
         response = self.client.get(reverse("tpwebapp:tour"))
-        self.assertRedirects(response, reverse("tpwebapp:index") + "?tour=1")
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response["Location"].startswith(reverse("tpwebapp:index") + "?tour=main"))
+
+    def test_tour_example_protein_is_the_most_complete_one(self):
+        from tpweb.views.TourView import pick_example_protein
+
+        rows = [
+            {
+                "accession": "HIGH",
+                "score": 9,
+                "direct_count": 0,
+                "binder_count": 5,
+                "signals": ["Experimental structure"],
+                "pocket": 0.9,
+            },
+            {
+                "accession": "FULL",
+                "score": 4,
+                "direct_count": 2,
+                "binder_count": 2,
+                "signals": ["Experimental structure", "Metabolic chokepoint"],
+                "pocket": 0.6,
+            },
+        ]
+        self.assertEqual(pick_example_protein(rows)["accession"], "FULL")
+        self.assertIsNone(pick_example_protein([]))
 
     def test_robots_txt_renders(self):
         response = self.client.get(reverse("tpwebapp:robots_txt"))
