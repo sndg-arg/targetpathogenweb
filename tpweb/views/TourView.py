@@ -5,7 +5,7 @@ from django.shortcuts import redirect
 from django.urls import reverse
 from django.views import View
 
-from tpweb.services.assembly_workspace import scored_proteins
+from tpweb.services.assembly_workspace import cached_scored_proteins
 from tpweb.services.genomes import build_genomes_dto, build_genomes_queryset, safe_int
 
 
@@ -68,7 +68,9 @@ class TourStartView(View):
                     "tour_proteins": reverse("tpwebapp:protein_list", args=[genome["slug"]]),
                 }
             )
-            protein = pick_example_protein(scored_proteins(genome["internal_name"]))
+            # Cache only: the genome-wide scan takes long, and without an
+            # example the tour just opens the first protein of the list.
+            protein = pick_example_protein(cached_scored_proteins(genome["internal_name"]) or [])
             if protein is not None:
                 params.update(
                     {

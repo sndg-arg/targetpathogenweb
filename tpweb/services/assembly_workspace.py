@@ -411,9 +411,11 @@ def _cached_score_proteins(assembly_name):
     return scored
 
 
-def scored_proteins(assembly_name):
-    """Every scored protein of a genome (cached rows, see _score_proteins)."""
-    return _cached_score_proteins(assembly_name)
+def cached_scored_proteins(assembly_name):
+    """Every scored protein of a genome if the queue already warmed them
+    (see refresh_genome_overview_caches), else None. Never runs the
+    genome-wide scan, so a page can use it without paying for it."""
+    return cache.get(_score_proteins_cache_key(assembly_name))
 
 
 def score_single_protein(assembly_name, accession):
