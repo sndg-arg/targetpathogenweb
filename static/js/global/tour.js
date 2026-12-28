@@ -1,16 +1,17 @@
-/* Onboarding tour: one guided walk from a genome to a target candidate,
- * across three real pages (genome overview -> protein list -> protein page).
+/* Onboarding tour: one guided walk from the home page to a protein's
+ * profile, across the real pages (home -> genomes -> genome overview ->
+ * protein list -> protein page).
  *
- * Each step points at an element on the page it belongs to (page = the URL
- * name masterpage puts on <body data-view-name>, tpwebapp only). A step whose element is not
- * on the page (a section this genome lacks) is skipped; a step without a
+ * Each step points at an element on the page it belongs to (page = the
+ * view name masterpage puts on <body data-view-name>, tpwebapp only). A step
+ * whose element is not on the page (a section this genome lacks) is skipped; a step without a
  * target is a centered card. A step with `go` navigates: Next follows the
  * href of that element and the tour resumes on the next page.
  *
  * State: sessionStorage tp-tour-step while running; localStorage
  * tp-tour-seen once the tour was offered and started or dismissed, so the
- * "New here?" offer shows once per browser. /tour (TourStartView) opens an
- * example genome with ?tour=1, which starts it from the first step.
+ * "New here?" offer shows once per browser. /tour (TourStartView) opens the
+ * home page with ?tour=1, which starts it from the first step.
  */
 (function () {
     "use strict";
@@ -21,10 +22,19 @@
     var REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     var STEPS = [
-        { page: "assembly", title: "Welcome to Target Pathogen",
-          text: "A one-minute walk from a genome to a target candidate, on the real pages." },
-        { page: "assembly", target: ".genome-hero .tp-view-title", title: "A genome",
-          text: "Each bacterial genome has its own overview: species, strain and what was computed for it." },
+        { page: "index", title: "Welcome to Target Pathogen",
+          text: "A one-minute walk from the home page to a target candidate's profile, on the real pages." },
+        { page: "index", target: ".home-hero-actions .tp-btn--primary", title: "Start from a genome",
+          text: "Everything is organized by bacterial genome. Browse genomes lists them all.",
+          go: true, nextLabel: "Browse genomes" },
+        { page: "genomes_list", target: "#genomes-search-input", title: "Find a genome",
+          text: "Search by species, strain or accession." },
+        { page: "genomes_list", target: ".genome-row:not(.is-failed):not(.is-incomplete):not(.is-processing)",
+          link: ".genomes-name-main a", title: "Open a genome",
+          text: "The name opens its overview. Proteins → at the end of the row jumps straight to its protein table.",
+          go: true, nextLabel: "Open this genome" },
+        { page: "assembly", target: ".genome-hero .tp-view-title", title: "The genome overview",
+          text: "Species, strain and what was computed for this genome." },
         { page: "assembly", target: "#section-evidence", title: "Evidence available",
           text: "How many proteins have structures, pockets, ligands and metabolic data. Tap any number to see what it counts." },
         { page: "assembly", target: "#section-targets", title: "Quick triage ranking",
@@ -310,7 +320,7 @@
         return;
     }
 
-    if (!read("localStorage", SEEN_KEY) && ["index", "assembly", "protein_list"].indexOf(page) >= 0) {
+    if (!read("localStorage", SEEN_KEY) && ["index", "genomes_list", "assembly", "protein_list"].indexOf(page) >= 0) {
         window.setTimeout(offer, 1200);
     }
 })();
