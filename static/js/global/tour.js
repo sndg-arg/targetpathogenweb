@@ -566,7 +566,7 @@
     // Without motion (or without the node) it just runs the action.
     async function demoClick(node, action, token) {
         if (!node || !present(node) || !motion()) { action(); return; }
-        if (!inView(node) && !innerScroller(node)) {
+        if (!inView(node) && !innerScroller(node) && !inFixedLayer(node)) {
             var r0 = node.getBoundingClientRect();
             await scrollPage(window.scrollY + r0.top - (pinnedBottom() + (window.innerHeight - pinnedBottom() - r0.height) / 2), token);
             if (token !== run) return;
@@ -1025,6 +1025,7 @@
         fill.style.width = Math.round(((index + 1) / steps.length) * 100) + "%";
         focusBtn.focus({ preventScroll: true });
         busy = false;
+        settleIntoView(token);
 
         if (step.drag) {
             window.setTimeout(function () {
@@ -1127,6 +1128,15 @@
         });
     }
 
+    // A drawer or dialog stays put while the page scrolls: moving the page
+    // behind it would do nothing but shuffle the background.
+    function inFixedLayer(node) {
+        for (var n = node; n && n !== document.body; n = n.parentElement) {
+            if (getComputedStyle(n).position === "fixed") return true;
+        }
+        return false;
+    }
+
     function innerScroller(node) {
         for (var n = node.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
             var oy = getComputedStyle(n).overflowY;
@@ -1165,29 +1175,34 @@
 
     async function bringIntoView(token) {
         if (!target) return;
-        pinTop = pinnedBottom();
-        if (innerScroller(target)) {
-            // Inside a drawer or panel that scrolls on its own.
-            if (!inView(target)) {
-                target.scrollIntoView({ block: "center", behavior: motion() ? "smooth" : "auto" });
-                await wait(motion() ? 380 : 0);
-            }
-            return;
-        }
-        // A page that just loaded is still settling: the browser restores
-        // the old scroll and sections slide into place, both of which move
-        // the target out from under us. Re-measure after each pass.
+        // A page that just loaded is still settling: fonts, images and the
+        // sections' own entrance animations all move the target after the
+        // first measurement, so measure again between passes and never
+        // decide from the very first frame alone.
         if (document.readyState !== "complete") {
             await new Promise(function (resolve) {
                 window.addEventListener("load", resolve, { once: true });
                 window.setTimeout(resolve, 1200);
             });
             if (token !== undefined && token !== run) return;
+            await wait(120);
         }
-        var waits = [0, 140, 420];
+        var waits = [0, 160, 420];
         for (var pass = 0; pass < waits.length; pass++) {
             if (waits[pass]) await wait(waits[pass]);
             if (token !== undefined && token !== run) return;
+            if (!target || !present(target)) return;
+            pinTop = pinnedBottom();
+            // A drawer or panel with its own scrollbar moves first; the page
+            // itself always gets its turn right after, so a target inside one
+            // can never be left half off screen.
+            if (innerScroller(target) && !inView(target)) {
+                target.scrollIntoView({ block: "center", behavior: motion() ? "smooth" : "auto" });
+                await wait(motion() ? 380 : 0);
+                if (token !== undefined && token !== run) return;
+                pinTop = pinnedBottom();
+            }
+            if (inFixedLayer(target)) return;
             var to = scrollTargetFor();
             if (to === null) {
                 if (pass === 0) continue;
@@ -1196,6 +1211,20 @@
             await scrollPage(to, token);
             if (token !== undefined && token !== run) return;
         }
+    }
+
+    // One last look once everything has settled: if the page moved under the
+    // highlight (a late image, a section finishing its entrance), glide to it.
+    function settleIntoView(token) {
+        window.setTimeout(async function () {
+            if (token !== run || !target || !present(target) || busy) return;
+            if (inFixedLayer(target)) return;
+            pinTop = pinnedBottom();
+            var to = scrollTargetFor();
+            if (to === null) return;
+            await scrollPage(to, token);
+            place();
+        }, 520);
     }
 
     function rectOf() {
