@@ -22,47 +22,47 @@
     var REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     var STEPS = [
-        { page: "index", title: "Welcome to Target Pathogen",
-          text: "A one-minute walk from the home page to a target candidate's profile, on the real pages." },
-        { page: "index", target: ".home-hero-actions .tp-btn--primary", title: "Start from a genome",
-          text: "Everything is organized by bacterial genome. Browse genomes lists them all.",
-          go: true, nextLabel: "Browse genomes" },
-        { page: "genomes_list", target: "#genomes-search-input", title: "Find a genome",
-          text: "Search by species, strain or accession." },
+        { page: "index", title: "Quick tour",
+          text: "We'll go from here to a protein's page so you know where things are. It takes about a minute." },
+        { page: "index", target: ".home-hero-actions .tp-btn--primary", title: "First, pick a genome",
+          text: "Every protein here belongs to a bacterial genome. This button lists them.",
+          go: true, nextLabel: "Show me" },
+        { page: "genomes_list", target: "#genomes-search-input", title: "Looking for one in particular?",
+          text: "Type the species, strain or accession." },
         { page: "genomes_list", target: ".genome-row:not(.is-failed):not(.is-incomplete):not(.is-processing)",
-          link: ".genomes-name-main a", title: "Open a genome",
-          text: "The name opens its overview. Proteins → at the end of the row jumps straight to its protein table.",
-          go: true, nextLabel: "Open this genome" },
-        { page: "assembly", target: ".genome-hero .tp-view-title", title: "The genome overview",
-          text: "Species, strain and what was computed for this genome." },
-        { page: "assembly", target: "#section-evidence", title: "Evidence available",
-          text: "How many proteins have structures, pockets, ligands and metabolic data. Tap any number to see what it counts." },
-        { page: "assembly", target: "#section-targets", title: "Quick triage ranking",
-          text: "A first look at the strongest candidates. “How is this calculated?” lists every point." },
-        { page: "assembly", target: ".genome-hero-actions .tp-btn--primary", title: "Explore proteins",
-          text: "The full table lives here, with filters and scoring.", go: true, nextLabel: "Open proteins" },
-        { page: "protein_list", target: "#protein-search-input", title: "Search",
-          text: "Find a protein by accession, gene or description." },
-        { page: "protein_list", target: "#open-filters-btn", title: "Filters",
-          text: "Keep only proteins that pass: no human similarity, essential, a druggable pocket, and more." },
-        { page: "protein_list", target: "#open-formula-btn", title: "Scoring",
-          text: "Rank the table with a formula, or make your own score that weighs the evidence your way." },
-        { page: "protein_list", target: "#open-columns-btn", title: "Columns",
-          text: "Choose which evidence the table shows, and in what order." },
+          link: ".genomes-name-main a", title: "Let's open this one",
+          text: "The name takes you to the genome's page. The Proteins link at the end skips straight to its proteins.",
+          go: true, nextLabel: "Open it" },
+        { page: "assembly", target: ".genome-hero .tp-view-title", title: "This is the genome's page",
+          text: "Species, strain, and what we've computed for it." },
+        { page: "assembly", target: "#section-evidence", title: "What's been computed",
+          text: "How many proteins have a structure, pockets, ligands or metabolic data. Hover a number to see what it counts." },
+        { page: "assembly", target: "#section-targets", title: "A first shortlist",
+          text: "Our quick ranking of the most promising proteins. “How is this calculated?” shows the points." },
+        { page: "assembly", target: ".genome-hero-actions .tp-btn--primary", title: "Now, the proteins",
+          text: "The full list is in here.", go: true, nextLabel: "Open the list" },
+        { page: "protein_list", target: "#protein-search-input", title: "Know what you're after?",
+          text: "Search by accession, gene name or description." },
+        { page: "protein_list", target: "#open-filters-btn", title: "Narrow it down",
+          text: "Hide what you don't want, like proteins similar to human ones or with no druggable pocket." },
+        { page: "protein_list", target: "#open-formula-btn", title: "Change the order",
+          text: "Pick a score to sort the list, or build your own." },
+        { page: "protein_list", target: "#open-columns-btn", title: "Show more or fewer columns",
+          text: "Add the data you care about, hide the rest." },
         { page: "protein_list", target: "#proteins_table tbody tr.protein-row", link: ".acc-col a", title: "Open a protein",
-          text: "Each row opens that protein's page.", go: true, nextLabel: "Open this protein" },
-        { page: "protein", target: ".protein-hero", title: "One protein, all its evidence",
-          text: "Identity and the key facts at a glance. The buttons below jump to each section." },
-        { page: "protein", target: "#section-target-profile", title: "Prioritization",
-          text: "Why this protein is, or isn't, a good target: off-target risk, essentiality, pockets." },
+          text: "Click any accession to see everything about that protein.", go: true, nextLabel: "Open this one" },
+        { page: "protein", target: ".protein-hero", title: "The protein's page",
+          text: "The basics up top. The buttons underneath take you to each section." },
+        { page: "protein", target: "#section-target-profile", title: "Is it a good target?",
+          text: "Off-target risk, essentiality and pockets, in one place." },
         { page: "protein", target: "#section-metabolic-context", title: "Metabolism",
-          text: "The reactions it catalyzes and whether any is a chokepoint." },
-        { page: "protein", target: "#section-structure", title: "3D structure and pockets",
-          text: "Experimental or predicted model, with its predicted binding pockets." },
+          text: "The reactions it takes part in, and whether any of them is a chokepoint." },
+        { page: "protein", target: "#section-structure", title: "3D structure",
+          text: "The experimental or predicted model, with its pockets." },
         { page: "protein", target: "#section-binders", title: "Ligands",
-          text: "Known and proposed compounds, from this protein or similar ones." },
-        { page: "protein", title: "That's the tour",
-          text: "Restart it any time from About → Take the tour." }
+          text: "Compounds known or proposed for this protein, or for similar ones." },
+        { page: "protein", title: "That's it!",
+          text: "If you want to see this again, it's under About → Take the tour." }
     ];
 
     var page = (document.body.getAttribute("data-view-name") || "").replace(/^tpwebapp:/, "");
@@ -199,7 +199,7 @@
         card.appendChild(el("p", "tp-tour-text", step.text));
         var actions = el("div", "tp-tour-actions");
         var last = index === STEPS.length - 1;
-        if (!last) actions.appendChild(button("Skip tour", "ghost", end));
+        if (!last) actions.appendChild(button("Skip", "ghost", end));
         var spacer = el("span", "tp-tour-spacer");
         actions.appendChild(spacer);
         if (firstOnPage(index - 1, -1) >= 0) actions.appendChild(button("Back", "secondary", back));
@@ -271,14 +271,14 @@
         var title = el("h2", "tp-tour-title", "New here?");
         title.id = "tp-tour-offer-title";
         box.appendChild(title);
-        box.appendChild(el("p", "tp-tour-text", "A one-minute tour, from a genome to a target candidate."));
+        box.appendChild(el("p", "tp-tour-text", "Want a quick tour? It takes about a minute."));
         var actions = el("div", "tp-tour-actions");
         actions.appendChild(el("span", "tp-tour-spacer"));
-        actions.appendChild(button("Not now", "secondary", function () {
+        actions.appendChild(button("No thanks", "secondary", function () {
             store("localStorage", SEEN_KEY, "1");
             box.remove();
         }));
-        actions.appendChild(button("Start tour", "primary", function () {
+        actions.appendChild(button("Show me", "primary", function () {
             box.remove();
             start();
         }));
