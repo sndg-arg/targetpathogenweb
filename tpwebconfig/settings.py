@@ -293,6 +293,10 @@ ACCOUNT_EMAIL_REQUIRED = True
 ACCOUNT_EMAIL_VERIFICATION = "none"
 # https://django-allauth.readthedocs.io/en/latest/configuration.html
 ACCOUNT_ADAPTER = "tpweb.adapters.AccountAdapters.AccountAdapter"
+# Email domains that may not sign up (bots that fill every signup form they
+# find). Subdomains are blocked too. Existing accounts are revoked by
+# migration 0099.
+TPW_BLOCKED_SIGNUP_DOMAINS = env.list("TPW_BLOCKED_SIGNUP_DOMAINS", default=["formtests.info"])
 # https://django-allauth.readthedocs.io/en/latest/forms.html
 ACCOUNT_FORMS = {"signup": "tpweb.forms.UserSignupForm"}
 # https://django-allauth.readthedocs.io/en/latest/configuration.html

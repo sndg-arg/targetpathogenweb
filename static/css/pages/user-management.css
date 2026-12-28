@@ -14,6 +14,59 @@
     padding: var(--tp-space-6) var(--tp-space-5);
 }
 
+/* Search + role chips, right under the hero; they filter every section. */
+.user-mgmt-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--tp-space-3) var(--tp-space-4);
+    padding: 0 var(--tp-space-5) var(--tp-space-5);
+    max-width: calc(900px + 2 * var(--tp-space-5));
+}
+
+.user-mgmt-search {
+    position: relative;
+    flex: 1 1 280px;
+    margin: 0;
+}
+
+.user-mgmt-search .form-control {
+    padding-left: calc(var(--tp-space-3) + 16px + var(--tp-space-2));
+}
+
+.user-mgmt-search-icon {
+    position: absolute;
+    left: var(--tp-space-3);
+    top: 50%;
+    display: inline-flex;
+    width: 16px;
+    height: 16px;
+    transform: translateY(-50%);
+    color: var(--tp-color-text-muted);
+    pointer-events: none;
+}
+
+.user-mgmt-search-icon svg {
+    width: 100%;
+    height: 100%;
+}
+
+.user-mgmt-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--tp-space-2);
+}
+
+.user-mgmt-no-match {
+    margin: 0 var(--tp-space-5) var(--tp-space-5);
+}
+
+.user-mgmt-list-row[hidden],
+.user-mgmt-list-group[hidden],
+.user-mgmt-section[hidden] {
+    display: none;
+}
+
 .user-mgmt-section .section-head {
     margin-bottom: var(--tp-space-5);
 }
@@ -217,7 +270,12 @@ body.user-mgmt-modal-open {
 
 /* Phones: sections sit on the shell's inset (mobile.css), not their own. */
 @media (max-width: 720px) {
-    .user-mgmt-section {
+    .user-mgmt-section,
+    .user-mgmt-toolbar {
         padding-inline: 0;
+    }
+
+    .user-mgmt-no-match {
+        margin-inline: 0;
     }
 }

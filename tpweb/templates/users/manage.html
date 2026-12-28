@@ -3,7 +3,7 @@
 {% load static %}
 
 {% block head %}
-    <link rel="stylesheet" href="{% static 'css/pages/user-management.css' %}?v=20261228-requests">
+    <link rel="stylesheet" href="{% static 'css/pages/user-management.css' %}?v=20261228-filter">
 {% endblock %}
 
 {% block breadcrumbs %}
@@ -24,66 +24,37 @@
             <div class="tp-view-head-copy">
                 <p class="tp-view-eyebrow user-mgmt-eyebrow">{% trans "Owner only" %}</p>
                 <h1 class="tp-view-title user-mgmt-hero-title">{% trans "Manage users" %}</h1>
-                <p class="tp-view-lead user-mgmt-hero-description">{% trans "See who has access, assign roles, and manage requests for collaborator access." %}</p>
+                <p class="tp-view-lead user-mgmt-hero-description">{% trans "Who has access, with which role, and who is asking for more." %}</p>
             </div>
         </div>
     </section>
 
-    <section class="user-mgmt-section">
-        <div class="section-head">
-            <div>
-                <p class="tp-ui-field-label">{% trans "Deactivated" %}</p>
-                <h2 class="tp-section-title">{% trans "Revoked accounts" %}</h2>
-            </div>
-            <span class="tp-chip">{{ pending_users|length }}</span>
-        </div>
-        {% if pending_users %}
-        <div class="user-mgmt-list user-mgmt-list--pending" role="table" aria-label="{% trans 'Revoked accounts' %}">
-            <div class="user-mgmt-list-row user-mgmt-list-row--head" role="row">
-                <span class="user-mgmt-list-cell" role="columnheader">{% trans "Account" %}</span>
-                <span class="user-mgmt-list-cell user-mgmt-list-cell--meta" role="columnheader">{% trans "Signed up" %}</span>
-                <span class="user-mgmt-list-cell user-mgmt-list-cell--actions" role="columnheader">{% trans "Actions" %}</span>
-            </div>
-            {% for pending_user in pending_users %}
-            <div class="user-mgmt-list-row" role="row">
-                <div class="user-mgmt-list-cell user-mgmt-list-cell--person" role="cell">
-                    <span class="user-mgmt-person-name" title="{{ pending_user.name|default:pending_user.get_username }}">{{ pending_user.name|default:pending_user.get_username }}</span>
-                    <span class="user-mgmt-person-email" title="{{ pending_user.email }}">{{ pending_user.email|default:"—" }}</span>
-                </div>
-                <div class="user-mgmt-list-cell user-mgmt-list-cell--meta" role="cell" data-label="{% trans 'Signed up' %}">
-                    {{ pending_user.date_joined|date:"Y-m-d H:i" }}
-                </div>
-                <div class="user-mgmt-list-cell user-mgmt-list-cell--actions" role="cell">
-                    <form method="post" action="{% url 'tpwebapp:user_management' %}" onsubmit="return confirm('{% trans "Permanently delete this account?" %}');">
-                        {% csrf_token %}
-                        <input type="hidden" name="user_id" value="{{ pending_user.pk }}">
-                        <input type="hidden" name="action" value="reject">
-                        <button type="submit" class="btn tp-btn tp-btn--secondary tp-btn--sm">{% trans "Delete" %}</button>
-                    </form>
-                    <form method="post" action="{% url 'tpwebapp:user_management' %}">
-                        {% csrf_token %}
-                        <input type="hidden" name="user_id" value="{{ pending_user.pk }}">
-                        <input type="hidden" name="action" value="reactivate">
-                        <button type="submit" class="btn tp-btn tp-btn--primary tp-btn--sm">{% trans "Reactivate" %}</button>
-                    </form>
-                </div>
-            </div>
+    <div class="user-mgmt-toolbar" data-user-filter>
+        <label class="user-mgmt-search">
+            <span class="user-mgmt-search-icon" aria-hidden="true">{% include "components/icons/search.html" %}</span>
+            <input type="search" class="form-control" data-user-search
+                   placeholder="{% trans 'Search name, email or institution' %}"
+                   aria-label="{% trans 'Search users' %}" autocomplete="off">
+        </label>
+        <div class="user-mgmt-filters" role="group" aria-label="{% trans 'Show' %}">
+            {% for f in user_filters %}
+            <button type="button" class="filter-chip" data-user-filter-key="{{ f.key }}" aria-pressed="{% if f.key == 'all' %}true{% else %}false{% endif %}">
+                {{ f.label }} <span class="tp-count">{{ f.count }}</span>
+            </button>
             {% endfor %}
         </div>
-        {% else %}
-        <p class="tp-state-note tp-state-note--empty">{% trans "No revoked accounts." %}</p>
-        {% endif %}
-    </section>
+    </div>
 
-    <section class="user-mgmt-section" id="access-requests">
+    <p class="tp-state-note tp-state-note--empty user-mgmt-no-match" data-user-no-match hidden>{% trans "No users match." %}</p>
+
+    {% if access_requests %}
+    <section class="user-mgmt-section" id="access-requests" data-user-section>
         <div class="section-head">
             <div>
                 <p class="tp-ui-field-label">{% trans "Waiting" %}</p>
-                <h2 class="tp-section-title">{% trans "Access requests" %}</h2>
+                <h2 class="tp-section-title">{% trans "Access requests" %} <span class="tp-count">{{ access_requests|length }}</span></h2>
             </div>
-            <span class="tp-chip">{{ access_requests|length }}</span>
         </div>
-        {% if access_requests %}
         <div class="user-mgmt-list user-mgmt-list--requests" role="table" aria-label="{% trans 'Access requests' %}">
             <div class="user-mgmt-list-row user-mgmt-list-row--head" role="row">
                 <span class="user-mgmt-list-cell" role="columnheader">{% trans "Person" %}</span>
@@ -91,7 +62,8 @@
                 <span class="user-mgmt-list-cell user-mgmt-list-cell--actions" role="columnheader">{% trans "Actions" %}</span>
             </div>
             {% for requester in access_requests %}
-            <div class="user-mgmt-list-row" role="row">
+            <div class="user-mgmt-list-row" role="row" data-user-row data-group="requests"
+                 data-search="{{ requester.name|lower }} {{ requester.email|lower }} {{ requester.collaborator_institution|lower }}">
                 <div class="user-mgmt-list-cell user-mgmt-list-cell--person" role="cell">
                     <span class="user-mgmt-person-name" title="{{ requester.name|default:requester.get_username }}">{{ requester.name|default:requester.get_username }}</span>
                     <span class="user-mgmt-person-email" title="{{ requester.email }}">{{ requester.email|default:"—" }}</span>
@@ -100,7 +72,7 @@
                     {% endif %}
                 </div>
                 <div class="user-mgmt-list-cell user-mgmt-list-cell--meta" role="cell" data-label="{% trans 'Requested' %}">
-                    {{ requester.date_joined|date:"Y-m-d H:i" }}
+                    {{ requester.date_joined|date:"Y-m-d" }}
                 </div>
                 <div class="user-mgmt-list-cell user-mgmt-list-cell--actions" role="cell">
                     <button type="button" class="btn tp-btn tp-btn--danger tp-btn--sm user-mgmt-revoke-trigger"
@@ -126,18 +98,15 @@
             </div>
             {% endfor %}
         </div>
-        {% else %}
-        <p class="tp-state-note tp-state-note--empty">{% trans "No open requests." %}</p>
-        {% endif %}
     </section>
+    {% endif %}
 
-    <section class="user-mgmt-section">
+    <section class="user-mgmt-section" data-user-section>
         <div class="section-head">
             <div>
                 <p class="tp-ui-field-label">{% trans "Roster" %}</p>
-                <h2 class="tp-section-title">{% trans "Approved users" %}</h2>
+                <h2 class="tp-section-title">{% trans "Approved users" %} <span class="tp-count">{{ approved_users|length }}</span></h2>
             </div>
-            <span class="tp-chip">{{ approved_users|length }}</span>
         </div>
         {% if approved_users %}
         <div class="user-mgmt-list user-mgmt-list--approved" role="table" aria-label="{% trans 'Approved users' %}">
@@ -149,20 +118,21 @@
                 <span class="user-mgmt-list-cell user-mgmt-list-cell--actions" role="columnheader">{% trans "Actions" %}</span>
             </div>
             {% for group in approved_groups %}
-            <div class="user-mgmt-list-group" role="row">
+            <div class="user-mgmt-list-group" role="row" data-user-group-head="{{ group.key }}">
                 <span role="rowheader">{{ group.label }} <span class="tp-count">{{ group.users|length }}</span></span>
             </div>
             {% for approved_user in group.users %}
-            <div class="user-mgmt-list-row" role="row">
+            <div class="user-mgmt-list-row" role="row" data-user-row data-group="{{ group.key }}"
+                 data-search="{{ approved_user.name|lower }} {{ approved_user.email|lower }} {{ approved_user.collaborator_institution|lower }}">
                 <div class="user-mgmt-list-cell user-mgmt-list-cell--person" role="cell">
                     <span class="user-mgmt-person-name" title="{{ approved_user.name|default:approved_user.get_username }}">{{ approved_user.name|default:approved_user.get_username }}</span>
                     <span class="user-mgmt-person-email" title="{{ approved_user.email }}">{{ approved_user.email|default:"—" }}</span>
                 </div>
                 <div class="user-mgmt-list-cell user-mgmt-list-cell--meta" role="cell" data-label="{% trans 'Signed up' %}">
-                    {{ approved_user.date_joined|date:"Y-m-d H:i" }}
+                    {{ approved_user.date_joined|date:"Y-m-d" }}
                 </div>
                 <div class="user-mgmt-list-cell user-mgmt-list-cell--meta" role="cell" data-label="{% trans 'Last login' %}">
-                    {{ approved_user.last_login|date:"Y-m-d H:i"|default:"—" }}
+                    {{ approved_user.last_login|date:"Y-m-d"|default:"—" }}
                 </div>
                 <div class="user-mgmt-list-cell user-mgmt-list-cell--role" role="cell" data-label="{% trans 'Role' %}">
                     {% if approved_user.pk == user.pk %}
@@ -200,6 +170,50 @@
         <p class="tp-state-note tp-state-note--empty">{% trans "No approved users yet." %}</p>
         {% endif %}
     </section>
+
+    {% if pending_users %}
+    <section class="user-mgmt-section" id="revoked-accounts" data-user-section>
+        <div class="section-head">
+            <div>
+                <p class="tp-ui-field-label">{% trans "Deactivated" %}</p>
+                <h2 class="tp-section-title">{% trans "Revoked accounts" %} <span class="tp-count">{{ pending_users|length }}</span></h2>
+            </div>
+        </div>
+        <div class="user-mgmt-list user-mgmt-list--pending" role="table" aria-label="{% trans 'Revoked accounts' %}">
+            <div class="user-mgmt-list-row user-mgmt-list-row--head" role="row">
+                <span class="user-mgmt-list-cell" role="columnheader">{% trans "Account" %}</span>
+                <span class="user-mgmt-list-cell user-mgmt-list-cell--meta" role="columnheader">{% trans "Signed up" %}</span>
+                <span class="user-mgmt-list-cell user-mgmt-list-cell--actions" role="columnheader">{% trans "Actions" %}</span>
+            </div>
+            {% for pending_user in pending_users %}
+            <div class="user-mgmt-list-row" role="row" data-user-row data-group="revoked"
+                 data-search="{{ pending_user.name|lower }} {{ pending_user.email|lower }} {{ pending_user.collaborator_institution|lower }}">
+                <div class="user-mgmt-list-cell user-mgmt-list-cell--person" role="cell">
+                    <span class="user-mgmt-person-name" title="{{ pending_user.name|default:pending_user.get_username }}">{{ pending_user.name|default:pending_user.get_username }}</span>
+                    <span class="user-mgmt-person-email" title="{{ pending_user.email }}">{{ pending_user.email|default:"—" }}</span>
+                </div>
+                <div class="user-mgmt-list-cell user-mgmt-list-cell--meta" role="cell" data-label="{% trans 'Signed up' %}">
+                    {{ pending_user.date_joined|date:"Y-m-d" }}
+                </div>
+                <div class="user-mgmt-list-cell user-mgmt-list-cell--actions" role="cell">
+                    <form method="post" action="{% url 'tpwebapp:user_management' %}" onsubmit="return confirm('{% trans "Permanently delete this account?" %}');">
+                        {% csrf_token %}
+                        <input type="hidden" name="user_id" value="{{ pending_user.pk }}">
+                        <input type="hidden" name="action" value="reject">
+                        <button type="submit" class="btn tp-btn tp-btn--secondary tp-btn--sm">{% trans "Delete" %}</button>
+                    </form>
+                    <form method="post" action="{% url 'tpwebapp:user_management' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="user_id" value="{{ pending_user.pk }}">
+                        <input type="hidden" name="action" value="reactivate">
+                        <button type="submit" class="btn tp-btn tp-btn--secondary tp-btn--sm">{% trans "Reactivate" %}</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
 
 </div>
 
@@ -265,5 +279,5 @@
     </div>
 </div>
 
-<script src="{% static 'js/pages/user-management.js' %}?v=20260918-fix-select-closes-modal"></script>
+<script src="{% static 'js/pages/user-management.js' %}?v=20261228-filter"></script>
 {% endblock %}

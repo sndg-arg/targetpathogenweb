@@ -141,6 +141,16 @@ def reject_signup(user):
     return True
 
 
+def is_blocked_signup_email(email):
+    """True when the email's domain (or a parent domain) is in
+    settings.TPW_BLOCKED_SIGNUP_DOMAINS."""
+    domain = str(email or "").rpartition("@")[2].strip().lower()
+    if not domain:
+        return False
+    blocked = {d.strip().lower() for d in getattr(settings, "TPW_BLOCKED_SIGNUP_DOMAINS", []) if d}
+    return any(domain == d or domain.endswith("." + d) for d in blocked)
+
+
 def revoke_access(user):
     """Deactivate an active account -- back to inactive, and every
     individually-granted permission cleared (a later reactivation starts

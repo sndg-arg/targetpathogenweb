@@ -291,6 +291,34 @@ class SignupAdapterTests(TestCase):
         self.assertEqual(user.name, "Fresh Signup")
         self.assertEqual(len(mail.outbox), 0)
 
+    @override_settings(
+        ACCOUNT_ALLOW_REGISTRATION=True, TPW_BLOCKED_SIGNUP_DOMAINS=["formtests.info"]
+    )
+    def test_signup_from_a_blocked_domain_is_refused(self):
+        response = self.client.post(
+            reverse("account_signup"),
+            {
+                "first_name": "Wikylfrsjh",
+                "last_name": "Kgwdjoeqxh",
+                "email": "qwnmtypn@formtests.info",
+                "password1": "S0me-Strong-Pass!23",
+                "password2": "S0me-Strong-Pass!23",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "not accepted")
+        self.assertFalse(User.objects.filter(email="qwnmtypn@formtests.info").exists())
+
+    @override_settings(TPW_BLOCKED_SIGNUP_DOMAINS=["formtests.info"])
+    def test_blocked_domain_check_covers_subdomains_and_case(self):
+        from tpweb.services.user_approval import is_blocked_signup_email
+
+        self.assertTrue(is_blocked_signup_email("x@FormTests.info"))
+        self.assertTrue(is_blocked_signup_email("x@mail.formtests.info"))
+        self.assertFalse(is_blocked_signup_email("x@notformtests.info"))
+        self.assertFalse(is_blocked_signup_email("x@gmail.com"))
+
     @override_settings(ACCOUNT_ALLOW_REGISTRATION=True)
     def test_the_institution_field_carries_the_required_mark(self):
         # Django calls the field optional (it only applies with the
@@ -558,6 +586,28 @@ class UserManagementViewTests(TestCase):
         self.assertLess(body.index("Approved users"), body.index("mgmt-plain"))
         # Grant opens the role dialog with Gr-ADI collaborator preselected.
         self.assertIn('data-role="gates_collaborator"', body)
+
+    def test_revoked_accounts_come_last_and_every_group_has_a_filter_chip(self):
+        owner = User.objects.create_user(
+            username="mgmt-owner20", password="x", is_staff=True, is_superuser=True
+        )
+        User.objects.create_user(username="mgmt-gone", password="x", is_active=False)
+        User.objects.create_user(
+            username="mgmt-asks", password="x", is_active=True, wants_collaborator_access=True
+        )
+        User.objects.create_user(
+            username="mgmt-consumer", password="x", role=User.Role.GATES_CONSUMER
+        )
+        self.client.force_login(owner)
+
+        response = self.client.get(reverse("tpwebapp:user_management"))
+        body = response.content.decode()
+
+        self.assertLess(body.index("Approved users"), body.index("Revoked accounts"))
+        filters = {f["key"]: f["count"] for f in response.context["user_filters"]}
+        self.assertEqual(
+            filters, {"all": 4, "requests": 1, "admins": 1, "consumers": 1, "revoked": 1}
+        )
 
     def test_post_decline_request_keeps_the_account_and_clears_the_request(self):
         owner = User.objects.create_user(

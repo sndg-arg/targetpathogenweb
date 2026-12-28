@@ -2,15 +2,22 @@ from typing import Any
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
+from django import forms
 from django.conf import settings
 from django.http import HttpRequest
 
-from tpweb.services.user_approval import activate_new_signup
+from tpweb.services.user_approval import activate_new_signup, is_blocked_signup_email
 
 
 class AccountAdapter(DefaultAccountAdapter):
     def is_open_for_signup(self, request: HttpRequest):
         return getattr(settings, "ACCOUNT_ALLOW_REGISTRATION", True)
+
+    def clean_email(self, email):
+        email = super().clean_email(email)
+        if is_blocked_signup_email(email):
+            raise forms.ValidationError("Sign-ups from this email domain are not accepted.")
+        return email
 
     def save_user(self, request, user, form, commit=True):
         user = super().save_user(request, user, form, commit=False)

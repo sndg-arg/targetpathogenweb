@@ -122,3 +122,58 @@
         });
     }
 })();
+
+/* Search box + role chips: filter the rows of every section client-side.
+ * "All" with an empty search shows the page as rendered; otherwise group
+ * labels and whole sections with no matching row are hidden. */
+(function () {
+    "use strict";
+
+    var bar = document.querySelector("[data-user-filter]");
+    if (!bar) return;
+    var search = bar.querySelector("[data-user-search]");
+    var chips = Array.prototype.slice.call(bar.querySelectorAll("[data-user-filter-key]"));
+    var rows = Array.prototype.slice.call(document.querySelectorAll("[data-user-row]"));
+    var groupHeads = Array.prototype.slice.call(document.querySelectorAll("[data-user-group-head]"));
+    var sections = Array.prototype.slice.call(document.querySelectorAll("[data-user-section]"));
+    var noMatch = document.querySelector("[data-user-no-match]");
+    var active = "all";
+
+    function apply() {
+        var terms = (search.value || "").toLowerCase().trim().split(/\s+/).filter(Boolean);
+        var filtering = active !== "all" || terms.length > 0;
+        var shown = 0;
+        var shownByGroup = {};
+
+        rows.forEach(function (row) {
+            var text = row.getAttribute("data-search") || "";
+            var group = row.getAttribute("data-group");
+            var ok = (active === "all" || group === active) &&
+                terms.every(function (t) { return text.indexOf(t) >= 0; });
+            row.hidden = !ok;
+            if (ok) {
+                shown += 1;
+                shownByGroup[group] = (shownByGroup[group] || 0) + 1;
+            }
+        });
+        groupHeads.forEach(function (head) {
+            head.hidden = filtering && !shownByGroup[head.getAttribute("data-user-group-head")];
+        });
+        sections.forEach(function (section) {
+            var any = section.querySelector("[data-user-row]:not([hidden])");
+            section.hidden = filtering && !any;
+        });
+        if (noMatch) noMatch.hidden = !filtering || shown > 0;
+    }
+
+    chips.forEach(function (chip) {
+        chip.addEventListener("click", function () {
+            active = chip.getAttribute("data-user-filter-key");
+            chips.forEach(function (c) {
+                c.setAttribute("aria-pressed", c === chip ? "true" : "false");
+            });
+            apply();
+        });
+    });
+    search.addEventListener("input", apply);
+})();

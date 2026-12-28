@@ -113,39 +113,56 @@ class UserManagementView(PermissionLockedMixin, View):
     def _context(self):
         base_qs = User.objects.exclude(username=PUBLIC_WORKSPACE_USERNAME)
         active_users = list(base_qs.filter(is_active=True).order_by("-date_joined"))
+        revoked_users = list(base_qs.filter(is_active=False).order_by("-date_joined"))
         # Open collaborator-access requests get their own section; the roster
-        # below lists everyone else, grouped by role with the owner first.
+        # lists everyone else, grouped by role with the owner first; revoked
+        # accounts go last.
         access_requests = [
             u for u in active_users if u.wants_collaborator_access and not u.is_superuser
         ]
         roster = [u for u in active_users if u not in access_requests]
+        groups = self._roster_groups(roster)
+        # The page's filter chips: one per section/role group, with counts.
+        filters = [{"key": "all", "label": "All", "count": len(active_users) + len(revoked_users)}]
+        if access_requests:
+            filters.append({"key": "requests", "label": "Requests", "count": len(access_requests)})
+        filters += [
+            {"key": g["key"], "label": g["label"], "count": len(g["users"])} for g in groups
+        ]
+        if revoked_users:
+            filters.append({"key": "revoked", "label": "Revoked", "count": len(revoked_users)})
         return {
-            "pending_users": base_qs.filter(is_active=False).order_by("-date_joined"),
+            "pending_users": revoked_users,
             "access_requests": access_requests,
             "approved_users": roster,
-            "approved_groups": self._roster_groups(roster),
+            "approved_groups": groups,
+            "user_filters": filters,
             "profile_presets": profile_presets(),
             "admin_role_value": self.ADMIN_ROLE_VALUE,
             "collaborator_role_value": User.Role.GATES_COLLABORATOR,
         }
 
     def _roster_groups(self, users):
-        """[{label, users}] in role order: admins (owner first), Gr-ADI
+        """[{key, label, users}] in role order: admins (owner first), Gr-ADI
         collaborators, consumers, Basic. Empty groups are left out; each
         group keeps -date_joined order."""
         owner_pk = self.request.user.pk
         groups = [
-            ("Admins", lambda u: u.is_superuser),
-            ("Gr-ADI collaborators", lambda u: u.role == User.Role.GATES_COLLABORATOR),
-            ("Gr-ADI consumers", lambda u: u.role == User.Role.GATES_CONSUMER),
-            ("Basic", lambda u: True),
+            ("admins", "Admins", lambda u: u.is_superuser),
+            (
+                "collaborators",
+                "Gr-ADI collaborators",
+                lambda u: u.role == User.Role.GATES_COLLABORATOR,
+            ),
+            ("consumers", "Gr-ADI consumers", lambda u: u.role == User.Role.GATES_CONSUMER),
+            ("basic", "Basic", lambda u: True),
         ]
         remaining = list(users)
         result = []
-        for label, matches in groups:
+        for key, label, matches in groups:
             members = [u for u in remaining if matches(u)]
             remaining = [u for u in remaining if u not in members]
             members.sort(key=lambda u: u.pk != owner_pk)
             if members:
-                result.append({"label": label, "users": members})
+                result.append({"key": key, "label": label, "users": members})
         return result
