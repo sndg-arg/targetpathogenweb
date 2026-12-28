@@ -365,7 +365,8 @@
             { page: "form", target: ".blast-genome-chips", title: "Pick the genomes",
               text: "One or several. Click a name to add it." },
             { page: "form", target: ".blast-type-field .tp-segmented", title: "Nucleotide or protein",
-              text: "A gene against the genes (blastn), or a protein against the proteins (blastp)." },
+              text: "A gene against the genes (blastn), or a protein against the proteins (blastp). We'll paste a protein, so: blastp.",
+              point: ".blast-type-field .tp-segmented-option:last-child" },
             { page: "form", target: "#text_input", title: "Paste your sequence",
               text: "FASTA or the bare sequence.",
               fill: ">my_protein\nMKKLLPTAAAGLLLLAAQPAMAMDIGINSDP", demo: true },
@@ -1028,10 +1029,13 @@
             }
         }
         if (step.point) {
-            // Only shows where it is: the cursor presses it, nothing runs.
-            var spotOn = findTarget(step);
+            // true: the cursor presses the step's own target and nothing runs
+            // (Copy sequence). A selector: it presses that control for real,
+            // when the choice is part of what the step is explaining.
+            var byName = typeof step.point === "string";
+            var spotOn = byName ? firstPresent(step.point) : findTarget(step);
             if (spotOn && present(spotOn)) {
-                await demoClick(spotOn, function () {}, token);
+                await demoClick(spotOn, byName ? function () { spotOn.click(); } : function () {}, token);
                 if (token !== run) return;
                 await wait(160);
             }
