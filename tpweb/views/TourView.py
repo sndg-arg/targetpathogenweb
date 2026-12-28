@@ -44,14 +44,30 @@ def pick_example_protein(scored_rows):
     return max(scored_rows, key=completeness)
 
 
+# Tours that need no example genome, and the page each one starts on.
+PLAIN_TOUR_PAGES = {
+    "blast": "tpwebapp:form",
+    "upload": "tpwebapp:genome_upload",
+    "human": "human_target:human_protein_list",
+}
+GENOME_TOURS = {"main", "filters", "protein", "viewer", "metabolism"}
+
+
 class TourStartView(View):
-    """/tour: starts the onboarding tour (static/js/global/tour.js) on the
-    home page, with the example it walks through: a genome matching
+    """/tour?t=<name>: starts an onboarding tour (static/js/global/tour.js)
+    on its first page, with the example it walks through: a genome matching
     settings.TPW_TOUR_GENOME_SEARCH (Pseudomonas) and its most complete
-    protein, so every section of the protein page has something to show."""
+    protein, so every section of the protein page has something to show.
+    Without t, the main tour from the home page."""
 
     def get(self, request, *args, **kwargs):
-        params = {"tour": "main"}
+        name = request.GET.get("t") or "main"
+        if name not in GENOME_TOURS and name not in PLAIN_TOUR_PAGES:
+            name = "main"
+        params = {"tour": name}
+        if name in PLAIN_TOUR_PAGES:
+            return redirect(reverse(PLAIN_TOUR_PAGES[name]) + "?" + urlencode(params))
+
         term = getattr(settings, "TPW_TOUR_GENOME_SEARCH", "Pseudomonas")
         genomes = build_genomes_queryset(user=request.user, search_query=term)
         genome = pick_example_genome(build_genomes_dto(genomes, user=request.user))
@@ -60,22 +76,27 @@ class TourStartView(View):
                 build_genomes_dto(build_genomes_queryset(user=request.user), user=request.user)
             )
             term = genome["slug"] if genome else ""
-        if genome is not None:
-            params.update(
-                {
-                    "tour_search": term,
-                    "tour_genome": genome["slug"],
-                    "tour_proteins": reverse("tpwebapp:protein_list", args=[genome["slug"]]),
-                }
-            )
-            # Cache only: the genome-wide scan takes long, and without an
-            # example the tour just opens the first protein of the list.
-            protein = pick_example_protein(cached_scored_proteins(genome["internal_name"]) or [])
-            if protein is not None:
-                params.update(
-                    {
-                        "tour_accession": protein["accession"],
-                        "tour_protein": reverse("tpwebapp:protein", args=[protein["bioentry_id"]]),
-                    }
-                )
-        return redirect(reverse("tpwebapp:index") + "?" + urlencode(params))
+        start = reverse("tpwebapp:index")
+        if genome is None:
+            params["tour"] = "main"
+            return redirect(start + "?" + urlencode(params))
+
+        proteins_url = reverse("tpwebapp:protein_list", args=[genome["slug"]])
+        params.update(
+            {"tour_search": term, "tour_genome": genome["slug"], "tour_proteins": proteins_url}
+        )
+        # Cache only: the genome-wide scan takes long, and without an
+        # example the tours just open the first protein of the list.
+        protein = pick_example_protein(cached_scored_proteins(genome["internal_name"]) or [])
+        protein_url = ""
+        if protein is not None:
+            protein_url = reverse("tpwebapp:protein", args=[protein["bioentry_id"]])
+            params.update({"tour_accession": protein["accession"], "tour_protein": protein_url})
+
+        if name == "filters":
+            start = proteins_url
+        elif name in ("protein", "viewer"):
+            start = protein_url or proteins_url
+        elif name == "metabolism":
+            start = reverse("tpwebapp:genome_metabolism", kwargs={"genome": genome["slug"]})
+        return redirect(start + "?" + urlencode(params))

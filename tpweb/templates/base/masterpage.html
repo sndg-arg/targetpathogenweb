@@ -27,7 +27,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N" crossorigin="anonymous">
     <link rel="stylesheet" href="{% static 'css/components/ui-system.css' %}?v=20261204-mobile2">
     <link rel="stylesheet" href="{% static 'css/components/agent-drawer.css' %}?v=20261123-touch">
-    <link rel="stylesheet" href="{% static 'css/components/tour.css' %}?v=20261228-tours">
+    <link rel="stylesheet" href="{% static 'css/components/tour.css' %}?v=20261228-picker">
     <style>
         :root {
             --tp-color-text-primary: #132f3d;
@@ -2059,7 +2059,7 @@
                 </li>
                 {% endif %}
                 <li class="nav-item">
-                    <a class="nav-link" href="{% url 'tpwebapp:tour' %}">{% trans "Take the tour" %}</a>
+                    <a class="nav-link" href="{% url 'tpwebapp:tour' %}" data-tp-tour-start>{% trans "Take the tour" %}</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link{% if url_name == 'data_sources' %} is-active{% endif %}" {% if url_name == 'data_sources' %}aria-current="page"{% endif %} href="{% url 'tpwebapp:data_sources' %}">{% trans "Methodology" %}</a>
@@ -2350,6 +2350,6 @@
 {% endblock %}
 <script src="{% static 'js/global/page-chrome-init.js' %}?v=20261204-mobile2"></script>
 <script src="{% static 'js/global/tp-motion.js' %}?v=20261026-quiet"></script>
-<script src="{% static 'js/global/tour.js' %}?v=20261228-restart"></script>
+<script src="{% static 'js/global/tour.js' %}?v=20261228-picker"></script>
 </body>
 </html>

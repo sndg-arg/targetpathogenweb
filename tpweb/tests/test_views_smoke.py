@@ -261,6 +261,15 @@ class StaticContentViewTests(LoggedInTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response["Location"].startswith(reverse("tpwebapp:index") + "?tour=main"))
 
+    def test_tours_without_an_example_start_on_their_own_page(self):
+        response = self.client.get(reverse("tpwebapp:tour") + "?t=blast")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], reverse("tpwebapp:form") + "?tour=blast")
+
+    def test_unknown_tour_falls_back_to_the_main_one(self):
+        response = self.client.get(reverse("tpwebapp:tour") + "?t=nope")
+        self.assertTrue(response["Location"].startswith(reverse("tpwebapp:index") + "?tour=main"))
+
     def test_tour_example_protein_is_the_most_complete_one(self):
         from tpweb.views.TourView import pick_example_protein
 

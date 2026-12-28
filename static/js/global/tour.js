@@ -1,27 +1,39 @@
 /* Onboarding tours, run on the real pages.
  *
- *   main     home -> genomes -> a Pseudomonas genome -> its proteins -> one
- *            complete protein (the example /tour picks, TourStartView)
- *   filters  protein list: filters, presets, columns, scoring, own formula
- *   protein  protein page, section by section
- *   viewer   full 3D viewer
+ *   main        home -> genomes -> a Pseudomonas genome -> its proteins ->
+ *               one complete protein (the example /tour picks, TourStartView)
+ *   filters     protein list: filters, presets, columns, scoring, own formula
+ *   protein     protein page, section by section
+ *   viewer      full 3D viewer
+ *   metabolism  a genome's metabolic pathways
+ *   human       Human Targets list and a human protein
+ *   blast       BLAST form
+ *   upload      genome upload
+ *
+ * "Take the tour" opens a picker with all of them (TOUR_INFO); a link with
+ * data-tp-tour-start="<name>" starts that tour, ?tour=<name> too. A tour
+ * not available on this page goes through /tour?t=<name>, which lands on
+ * its first page with the example.
  *
  * A step belongs to a page (the view name masterpage puts on <body
- * data-view-name>, tpwebapp only) and points at an element; a step whose
- * element isn't on the page is skipped, one without a target is a centered
- * card. Step options:
- *   go      Next follows the href of the target (or of `link` inside it)
- *   fill    types this value into the target; with `submit`, Next submits
- *           that form and the tour resumes on the reloaded page
- *   drawer  {open, close}: clicked to open a drawer before the step, closed
- *           when the tour leaves it
+ * data-view-name>, without "tpwebapp:") and points at an element; a step
+ * whose element isn't on the page is skipped, one without a target is a
+ * centered card. A ghost cursor shows every click the tour makes. Options:
+ *   go      Next clicks the target (or `link` inside it) and follows it
+ *   fill    typed into the target; `submit` (a form) is sent on Next and
+ *           the tour resumes on the reloaded page; `live` fires input events
+ *           while typing; `demo` puts the old value back when leaving
+ *   drawer  {open, close}: opened before the step, closed when the tour
+ *           leaves it
  *   expand  a <details> to open before the step
- *   choices end-card buttons: another tour here, or a page to go to
+ *   peek    {open, close?, area}: a menu or dialog opened for this step only;
+ *           `area` is added to the highlight
+ *   before  run before the step
+ * The last step of a tour suggests others.
  *
- * State: sessionStorage tp-tour ({name, step}) while running, tp-tour-example
- * (what /tour picked); localStorage tp-tour-seen once the "New here?" offer
- * was answered. A link with data-tp-tour-start="<name>" starts that tour,
- * ?tour=<name> too.
+ * State: sessionStorage tp-tour ({name, step, at}) while moving between
+ * pages, tp-tour-example (what /tour picked); localStorage tp-tour-seen once
+ * the "New here?" offer was answered, tp-tour-done (finished tours).
  */
 (function () {
     "use strict";
@@ -29,12 +41,27 @@
     var STATE_KEY = "tp-tour";
     var EXAMPLE_KEY = "tp-tour-example";
     var SEEN_KEY = "tp-tour-seen";
+    var DONE_KEY = "tp-tour-done";
     var PHONE = window.matchMedia("(max-width: 720px)");
     var REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     var FILTERS = { open: "#open-filters-btn", close: "#close-filters-btn" };
     var COLUMNS = { open: "#open-columns-btn", close: "#close-columns-btn" };
     var SCORING = { open: "#open-formula-btn", close: "#close-formula-btn" };
+
+    var HUMAN_LIST = "human_target:human_protein_list";
+    var HUMAN_PROTEIN = "human_target:human_protein";
+
+    var TOUR_INFO = [
+        { name: "main", title: "The basics", text: "From the home page to a protein's page.", minutes: 2 },
+        { name: "filters", title: "Filters and scoring", text: "Narrow the protein list down and rank it your way.", minutes: 3 },
+        { name: "protein", title: "A protein, in detail", text: "Every section of a protein's page.", minutes: 3 },
+        { name: "viewer", title: "The 3D viewer", text: "Structures, pockets, colors and downloads.", minutes: 2 },
+        { name: "metabolism", title: "Metabolism", text: "A genome's pathways and their chokepoints.", minutes: 2 },
+        { name: "human", title: "Human targets", text: "The human proteome, protein by protein.", minutes: 2 },
+        { name: "blast", title: "BLAST a sequence", text: "Find your sequence in our genomes.", minutes: 1 },
+        { name: "upload", title: "Upload a genome", text: "Run the whole analysis on your own genome.", minutes: 1 }
+    ];
 
     function example(key) {
         var data = readJSON("sessionStorage", EXAMPLE_KEY) || {};
@@ -49,6 +76,32 @@
             if (slug && url.slice(-slug.length - 1) === "/" + slug) return rows[i];
         }
         return document.querySelector(".genome-row:not(.is-failed):not(.is-incomplete):not(.is-processing)");
+    }
+
+    function firstPresent(selector) {
+        var nodes = document.querySelectorAll(selector);
+        for (var i = 0; i < nodes.length; i++) {
+            if (present(nodes[i])) return nodes[i];
+        }
+        return null;
+    }
+
+    function pathwayRow() {
+        return firstPresent("#metabolism-pathway-list tbody tr.metabolism-pathway-row");
+    }
+
+    function inPathwayRow(selector) {
+        return function () {
+            var row = pathwayRow();
+            return row && row.querySelector(selector);
+        };
+    }
+
+    function fieldOf(id) {
+        return function () {
+            var input = document.getElementById(id);
+            return input && input.closest(".tp-ui-field");
+        };
     }
 
     var TOURS = {
@@ -74,7 +127,7 @@
             { page: "assembly", target: ".genome-hero-actions .tp-btn--primary", title: "Now, the proteins",
               text: "The full list is in here.", go: true, nextLabel: "Open the list" },
             { page: "protein_list", target: ".toolbar-workbench", title: "Filters, scoring and columns",
-              text: "This bar is how you narrow and sort the list. There's a tour just for it at the end." },
+              text: "This bar is how you narrow and sort the list. There's a tour just for it." },
             { page: "protein_list", target: "#protein-search-input", title: "Know what you're after?",
               text: "Search by accession, gene name or description. Let's look up a protein with a bit of everything.",
               fill: function () { return example("accession"); },
@@ -90,12 +143,7 @@
             { page: "protein", target: "#section-binders", title: "Ligands",
               text: "Compounds known or proposed for this protein, or for similar ones." },
             { page: "protein", title: "That's the basics",
-              text: "Want to go deeper? Each of these is a short tour of its own. You'll also find them as a Tour button on each page.",
-              choices: [
-                  { label: "This page in detail", tour: "protein" },
-                  { label: "The 3D viewer", tour: "viewer", href: function () { return linkOf(".structure-fullscreen-link"); } },
-                  { label: "Filters and scoring", tour: "filters", href: function () { return example("proteins"); } }
-              ] }
+              text: "Want to go deeper? Each of these is a short tour of its own." }
         ],
 
         filters: [
@@ -104,7 +152,8 @@
             { page: "protein_list", target: "#open-filters-btn", title: "Filters",
               text: "Keep only the proteins that meet your criteria." },
             { page: "protein_list", target: "#filter-search-input", drawer: FILTERS, title: "Find a criterion",
-              text: "Type what you're thinking of: human, essential, pocket, an EC number…" },
+              text: "Type what you're thinking of: human, essential, pocket, an EC number…",
+              fill: "pocket", live: true, demo: true },
             { page: "protein_list", target: "#drawer-filter-catalogue .filter-group", expand: "#drawer-filter-catalogue .filter-group",
               drawer: FILTERS, title: "Or browse by group",
               text: "Criteria are grouped by kind of evidence. Open a group to see what's in it." },
@@ -146,10 +195,12 @@
             { page: "formula_form", target: "#formula-save-btn", title: "Save",
               text: "Saves it and takes you back to the list, sorted by your score. You can edit or share it later from Settings." },
             { page: "formula_form", title: "That's filters and scoring",
-              text: "The Tour button on each page starts its own tour again." }
+              text: "Where to next?" }
         ],
 
         protein: [
+            { page: "protein_list", target: "#proteins_table tbody tr.protein-row", link: ".acc-col a", title: "Pick a protein",
+              text: "Click an accession to open its page.", go: true, nextLabel: "Open it" },
             { page: "protein", target: ".protein-hero .tp-view-title", title: "What it is",
               text: "Name, gene and accession. The genome it belongs to is right above." },
             { page: "protein", target: ".protein-glance", title: "The key numbers",
@@ -169,7 +220,9 @@
               text: "When there's more than one model, pick another here." },
             { page: "protein", target: "#pocket-panel-details", title: "Pockets",
               text: "Predicted cavities where a drug could bind. Click one to see it on the model." },
-            { page: "protein", target: ".structure-download-menu", title: "Downloads",
+            { page: "protein", target: ".structure-download-menu",
+              peek: { open: ".structure-download-menu > summary", area: ".structure-download-list" },
+              title: "Downloads",
               text: "The structures with their pockets, or scripts to open them in PyMOL or VMD." },
             { page: "protein", target: ".structure-fullscreen-link", title: "Full viewer",
               text: "More room and more controls. It has its own tour." },
@@ -186,16 +239,17 @@
             { page: "protein", target: "#section-identical-sequences", title: "Other strains",
               text: "The same sequence in other genomes, to compare their evidence." },
             { page: "protein", title: "That's the protein page",
-              text: "Want to see the 3D viewer up close?",
-              choices: [
-                  { label: "Tour the 3D viewer", tour: "viewer", href: function () { return linkOf(".structure-fullscreen-link"); } }
-              ] }
+              text: "Where to next?" }
         ],
 
         viewer: [
+            { page: "protein", target: ".structure-fullscreen-link", title: "The full viewer",
+              text: "The 3D model with room to work. Let's open it.", go: true, nextLabel: "Open it" },
             { page: "structure", title: "The 3D viewer",
               text: "Drag to rotate, scroll to zoom, right-click and drag to move it. Let's see the controls." },
-            { page: "structure", target: "#sv-struct-picker", title: "Which structure",
+            { page: "structure", target: "#sv-struct-picker",
+              peek: { open: "#sv-struct-picker-btn", area: "#sv-struct-picker-menu" },
+              title: "Which structure",
               text: "Experimental structures and predicted models. Pick another one here." },
             { page: "structure", target: "#sv-overlay-picker", title: "Compare",
               text: "Show another structure on top of this one, or side by side." },
@@ -203,22 +257,130 @@
               text: "Turns it slowly so you can see all sides." },
             { page: "structure", target: "#sv-toolbar .sv-mode-group", title: "Cartoon or surface",
               text: "The backbone, or the molecular surface where pockets are easier to see." },
-            { page: "structure", target: "#sv-color-picker", title: "Color",
+            { page: "structure", target: "#sv-color-picker",
+              peek: { open: "#sv-color-btn", area: "#sv-color-menu" },
+              title: "Color",
               text: "By chain, by secondary structure, or by confidence for predicted models." },
             { page: "structure", target: "#sv-hetero-btn", title: "What came with the crystal",
               text: "Ligands, cofactors and ions solved together with the protein." },
-            { page: "structure", target: "#sv-sidebar-toggle-btn", title: "Details and pockets",
-              text: "Opens the side panel with the structure's data and its pockets." },
-            { page: "structure", target: "#sv-sidebar", title: "Pockets",
-              text: "Click a pocket to select it. Focus hides the rest, and you get its residues and properties." },
-            { page: "structure", target: "#sv-settings-btn", title: "View settings",
+            { page: "structure", target: "#sv-sidebar",
+              peek: { open: "#sv-sidebar-toggle-btn", area: "#sv-sidebar" },
+              title: "Details and pockets",
+              text: "The structure's data and its pockets. Click a pocket to select it; Focus hides the rest." },
+            { page: "structure", target: "#sv-settings-btn",
+              peek: { open: "#sv-settings-btn", close: "#viewer-settings-modal .tp-modal-close", area: "#viewer-settings-modal .tp-modal-panel" },
+              title: "View settings",
               text: "What's shown and in which colors." },
             { page: "structure", target: "#sv-vmd-link", title: "Download",
               text: "A script to open this view in VMD, free desktop software." },
             { page: "structure", target: ".sv-back-link", title: "Back to the protein",
               text: "Takes you back to its page." },
             { page: "structure", title: "That's the 3D viewer",
-              text: "The Tour button on each page starts its own tour again." }
+              text: "Where to next?" }
+        ],
+
+        metabolism: [
+            { page: "assembly", target: ".genome-hero-actions a[href$='/metabolism']", title: "Metabolism has its own page",
+              text: "Every pathway in this genome, ranked.", go: true, nextLabel: "Open it" },
+            { page: "genome_metabolism", target: ".metabolism-hero .genome-metrics", title: "The network in numbers",
+              text: "Pathways, reactions and the proteins behind them. A chokepoint is a reaction the bacterium can't easily route around." },
+            { page: "genome_metabolism", target: "#metabolism-pathway-search-input", title: "Search a pathway or a protein",
+              text: "The list filters as you type.", fill: "peptidoglycan", live: true },
+            { page: "genome_metabolism", target: pathwayRow, title: "One row per pathway",
+              text: "Its reactions and proteins, how many chokepoints it has, and the best score among its proteins.",
+              before: function () {
+                  var input = document.getElementById("metabolism-pathway-search-input");
+                  if (input && input.value && !pathwayRow()) {
+                      input.value = "";
+                      input.dispatchEvent(new Event("input", { bubbles: true }));
+                  }
+              } },
+            { page: "genome_metabolism", target: inPathwayRow(".metabolism-col-targets"), title: "Its best proteins",
+              text: "Click one to open its page." },
+            { page: "genome_metabolism", target: inPathwayRow(".metabolism-pathway-filter-form"), title: "All of them, as a list",
+              text: "Opens the protein list with only this pathway's proteins, ready to filter and sort." },
+            { page: "genome_metabolism", target: ".metabolism-hero .genome-hero-actions a[href*='/network']", title: "Or as a network",
+              text: "The pathways as a graph you can zoom and drag." },
+            { page: "genome_metabolism", title: "That's metabolism",
+              text: "Where to next?" }
+        ],
+
+        human: [
+            { page: HUMAN_LIST, target: ".proteins-hero", title: "Human proteins",
+              text: "The human proteome, with structures, ligands, drugs and diseases for each protein." },
+            { page: HUMAN_LIST, target: "#open-filters-btn", title: "Filters",
+              text: "Same as for bacteria: keep only what meets your criteria." },
+            { page: HUMAN_LIST, target: "#filter-search-input", drawer: FILTERS, title: "Find a criterion",
+              text: "Type what you're after: drug, disease, membrane…", fill: "drug", live: true, demo: true },
+            { page: HUMAN_LIST, target: "#open-columns-btn", title: "Columns",
+              text: "Choose which data the table shows." },
+            { page: HUMAN_LIST, target: "#human-proteins-table thead", title: "Sort by any column",
+              text: "Click a column title. Click it again to flip the order." },
+            { page: HUMAN_LIST, target: "#human-search-form .search-input", title: "Find one",
+              text: "Search by accession, gene or name. Let's try EGFR.",
+              fill: "EGFR", submit: "#human-search-form", nextLabel: "Search" },
+            { page: HUMAN_LIST, target: "#human-proteins-table tbody tr.protein-row", link: ".acc-col a", title: "Open it",
+              text: "Click the accession for its full page.", go: true, nextLabel: "Open it" },
+            { page: HUMAN_PROTEIN, target: "#section-overview", title: "A human protein",
+              text: "Name, gene and the key numbers." },
+            { page: HUMAN_PROTEIN, target: ".protein-glance", title: "At a glance",
+              text: "Structures, ligands, drugs and diseases. Each number jumps to its section." },
+            { page: HUMAN_PROTEIN, target: "#section-assessment", title: "Is it a good target?",
+              text: "What speaks for it and what against, in a few lines." },
+            { page: HUMAN_PROTEIN, target: "#section-pharmacology", title: "Drugs",
+              text: "Approved and investigational drugs that act on it." },
+            { page: HUMAN_PROTEIN, target: "#section-diseases", title: "Diseases",
+              text: "Diseases linked to it." },
+            { page: HUMAN_PROTEIN, target: "#section-structure", title: "3D structure",
+              text: "Experimental structures and predicted models, with their pockets." },
+            { page: HUMAN_PROTEIN, target: "#section-binders", title: "Ligands",
+              text: "Compounds measured on it or on similar proteins." },
+            { page: HUMAN_PROTEIN, target: "#section-expression", title: "Where it's expressed",
+              text: "Which tissues it's found in." },
+            { page: HUMAN_PROTEIN, target: "#section-pathways", title: "Pathways",
+              text: "The pathways it takes part in." },
+            { page: HUMAN_PROTEIN, title: "That's Human Targets",
+              text: "Where to next?" }
+        ],
+
+        blast: [
+            { page: "form", target: ".blast-hero", title: "BLAST",
+              text: "Paste a sequence and find where it is in our genomes." },
+            { page: "form", target: ".blast-genome-chips", title: "Pick the genomes",
+              text: "One or several. Click a name to add it." },
+            { page: "form", target: ".blast-type-field .tp-segmented", title: "Nucleotide or protein",
+              text: "A gene against the genes (blastn), or a protein against the proteins (blastp)." },
+            { page: "form", target: "#text_input", title: "Paste your sequence",
+              text: "FASTA or the bare sequence.",
+              fill: ">my_protein\nMKKLLPTAAAGLLLLAAQPAMAMDIGINSDP", demo: true },
+            { page: "form", target: ".blast-actions .tp-btn--primary", title: "Run it",
+              text: "You get the hits in each genome, each linked to its protein page." },
+            { page: "form", target: ".blast-card--guide", title: "Tips",
+              text: "What to paste and how to read the results." },
+            { page: "form", title: "That's BLAST",
+              text: "Where to next?" }
+        ],
+
+        upload: [
+            { page: "genome_upload", target: ".genome-upload-hero", title: "Your own genome",
+              text: "Upload a genome and we run the whole analysis on it: structures, pockets, ligands, metabolism." },
+            { page: "genome_upload", target: ".genome-upload-test-btn", title: "Try it first",
+              text: "Runs everything on a small test genome, so you can see how it works." },
+            { page: "genome_upload", target: fieldOf("id_accession"), title: "Its accession",
+              text: "The assembly accession, like this one for PAO1.",
+              fill: "GCF_000006765.1", demo: true },
+            { page: "genome_upload", target: fieldOf("id_gram"), title: "Gram stain",
+              text: "Used to predict where each protein sits in the cell." },
+            { page: "genome_upload", target: fieldOf("id_gbk_file"), title: "The GenBank file",
+              text: "The annotated genome, as a .gbk file." },
+            { page: "genome_upload", target: ".genome-upload-form button[type='submit']", title: "Submit",
+              text: "The analysis takes from a few hours to a day. You don't need to keep the page open." },
+            { page: "genome_upload", target: ".genome-upload-card--guide", title: "Before you submit",
+              text: "What the file needs to have." },
+            { page: "genome_upload", target: ".genome-upload-history", title: "Your uploads",
+              text: "Each one with its progress, stage by stage." },
+            { page: "genome_upload", title: "That's uploading",
+              text: "Where to next?" }
         ]
     };
 
@@ -228,11 +390,20 @@
     var layer = null;
     var spot = null;
     var card = null;
+    var cursor = null;
+    var picker = null;
     var current = -1;
     var target = null;
+    var area = null;
     var openDrawer = null;
+    var peeked = null;
+    var typed = null;
     var lastFocus = null;
-    var timer = null;
+    var run = 0;
+    var busy = false;
+    var pointer = null;
+    var hand = null;
+    var cursorTimer = null;
 
     function store(kind, key, value) {
         try {
@@ -249,6 +420,24 @@
         try { return JSON.parse(read(kind, key) || "null"); } catch (e) { return null; }
     }
 
+    function doneTours() {
+        var list = readJSON("localStorage", DONE_KEY);
+        return Array.isArray(list) ? list : [];
+    }
+
+    function markDone(name) {
+        var list = doneTours();
+        if (list.indexOf(name) < 0) list.push(name);
+        store("localStorage", DONE_KEY, JSON.stringify(list));
+    }
+
+    function infoOf(name) {
+        for (var i = 0; i < TOUR_INFO.length; i++) {
+            if (TOUR_INFO[i].name === name) return TOUR_INFO[i];
+        }
+        return { name: name, title: "", text: "", minutes: 1 };
+    }
+
     // `moving`: the tour is about to load another page and should resume
     // there. Without it, a saved step is only this page's: coming back to a
     // page later (browser back, a link) must not drop you mid-tour.
@@ -258,9 +447,12 @@
         store("sessionStorage", STATE_KEY, JSON.stringify(state));
     }
 
-    function linkOf(selector) {
-        var a = document.querySelector(selector);
-        return a ? a.getAttribute("href") || "" : "";
+    function wait(ms) {
+        return new Promise(function (resolve) { window.setTimeout(resolve, ms); });
+    }
+
+    function motion() {
+        return !REDUCED.matches;
     }
 
     function present(node) {
@@ -285,6 +477,10 @@
         return null;
     }
 
+    function runsOn(name, onPage) {
+        return (TOURS[name] || []).some(function (s) { return s.page === onPage; });
+    }
+
     function el(tag, className, text) {
         var node = document.createElement(tag);
         if (className) node.className = className;
@@ -299,14 +495,123 @@
         return b;
     }
 
-    function click(selector) {
-        var node = document.querySelector(selector);
-        if (node) node.click();
+    /* ── The ghost cursor ─────────────────────────────────────────────── */
+
+    var CURSOR_SVG = '<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M2 2 L2 19 L6.6 14.9 L9.6 21.6 L12.6 20.3 L9.7 13.8 L16 13.8 Z"/></svg>';
+
+    function ensureCursor() {
+        if (cursor) return;
+        cursor = el("div", "tp-tour-cursor");
+        cursor.setAttribute("aria-hidden", "true");
+        cursor.innerHTML = CURSOR_SVG;
+        document.body.appendChild(cursor);
     }
 
-    function closeDrawer() {
-        if (openDrawer) { click(openDrawer.close); openDrawer = null; }
+    function jumpCursor(x, y) {
+        cursor.classList.add("is-jumping");
+        cursor.style.transform = "translate(" + x + "px, " + y + "px)";
+        void cursor.offsetWidth;
+        cursor.classList.remove("is-jumping");
+        pointer = { x: x, y: y };
     }
+
+    // Where the hand is: on the card's main button (the last one pressed),
+    // else low in the middle.
+    function cursorStart() {
+        return hand || pointer || { x: window.innerWidth / 2, y: window.innerHeight * 0.85 };
+    }
+
+    async function glide(x, y) {
+        ensureCursor();
+        window.clearTimeout(cursorTimer);
+        if (!cursor.classList.contains("is-visible")) {
+            var from = cursorStart();
+            jumpCursor(from.x, from.y);
+            cursor.classList.add("is-visible");
+            await wait(60);
+        }
+        var dx = x - (pointer ? pointer.x : x);
+        var dy = y - (pointer ? pointer.y : y);
+        // Longer trips take a little longer, like a hand.
+        var ms = Math.round(Math.min(820, 380 + Math.sqrt(dx * dx + dy * dy) * 0.5));
+        cursor.style.transitionDuration = ms + "ms, 200ms";
+        cursor.style.transform = "translate(" + x + "px, " + y + "px)";
+        pointer = { x: x, y: y };
+        await wait(ms + 40);
+    }
+
+    async function press(x, y) {
+        cursor.classList.add("is-pressing");
+        var ripple = el("span", "tp-tour-ripple");
+        ripple.style.left = x + "px";
+        ripple.style.top = y + "px";
+        document.body.appendChild(ripple);
+        window.setTimeout(function () { ripple.remove(); }, 700);
+        await wait(150);
+        cursor.classList.remove("is-pressing");
+        await wait(90);
+    }
+
+    function restCursor() {
+        window.clearTimeout(cursorTimer);
+        cursorTimer = window.setTimeout(function () {
+            if (cursor) cursor.classList.remove("is-visible");
+        }, 900);
+    }
+
+    function inView(node) {
+        var r = node.getBoundingClientRect();
+        return r.top >= 72 && r.bottom <= window.innerHeight - 24;
+    }
+
+    // Shows the cursor moving to `node` and clicking it, then runs `action`.
+    // Without motion (or without the node) it just runs the action.
+    async function demoClick(node, action, token) {
+        if (!node || !present(node) || !motion()) { action(); return; }
+        if (!inView(node)) {
+            node.scrollIntoView({ block: "center", behavior: "smooth" });
+            await wait(480);
+            if (token !== run) return;
+        }
+        target = node;
+        area = null;
+        layer.classList.remove("is-centered");
+        place();
+        var r = node.getBoundingClientRect();
+        var x = r.left + Math.min(r.width / 2, 48);
+        var y = r.top + r.height / 2;
+        await glide(x, y);
+        if (token !== run) return;
+        await press(x, y);
+        if (token !== run) return;
+        action();
+        restCursor();
+    }
+
+    async function typeInto(input, value, live, token) {
+        var r = input.getBoundingClientRect();
+        if (motion()) {
+            await glide(r.left + Math.min(28, r.width / 2), r.top + Math.min(r.height / 2, 20));
+            if (token !== run) return;
+            await press(pointer.x, pointer.y);
+        }
+        input.focus({ preventScroll: true });
+        input.value = "";
+        if (!motion()) {
+            input.value = value;
+            if (live) input.dispatchEvent(new Event("input", { bubbles: true }));
+            return;
+        }
+        restCursor();
+        for (var i = 0; i < value.length; i++) {
+            if (token !== run) return;
+            input.value += value.charAt(i);
+            if (live) input.dispatchEvent(new Event("input", { bubbles: true }));
+            await wait(value.charAt(i) === "\n" ? 180 : 38 + Math.random() * 46);
+        }
+    }
+
+    /* ── Layer, card, spotlight ───────────────────────────────────────── */
 
     function build() {
         if (layer) return;
@@ -314,7 +619,7 @@
         layer.setAttribute("aria-hidden", "true");
         spot = el("div", "tp-tour-spot");
         layer.appendChild(spot);
-        card = el("div", "tp-tour-card");
+        card = el("div", "tp-tour-card is-hidden");
         card.setAttribute("role", "dialog");
         card.setAttribute("aria-modal", "true");
         card.setAttribute("aria-labelledby", "tp-tour-title");
@@ -326,26 +631,78 @@
     }
 
     function teardown() {
-        window.clearTimeout(timer);
-        closeDrawer();
+        if (cursor) { cursor.remove(); cursor = null; }
+        pointer = hand = null;
         if (!layer) return;
         window.removeEventListener("resize", place);
         window.removeEventListener("scroll", place, { capture: true });
         document.removeEventListener("keydown", onKey);
         layer.remove();
         card.remove();
-        layer = spot = card = target = null;
-        if (lastFocus && lastFocus.focus) lastFocus.focus();
+        layer = spot = card = target = area = null;
+        if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+    }
+
+    function hideCard() {
+        if (!card || card.classList.contains("is-hidden")) return;
+        var main = card.querySelector(".tp-btn--primary");
+        if (main) {
+            var r = main.getBoundingClientRect();
+            hand = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        }
+        card.classList.add("is-hidden");
+    }
+
+    function closeDrawer() {
+        if (!openDrawer) return;
+        var close = document.querySelector(openDrawer.close);
+        if (close) close.click();
+        openDrawer = null;
+    }
+
+    function undoPeek() {
+        if (!peeked) return;
+        var spec = peeked;
+        peeked = null;
+        var opener = document.querySelector(spec.open);
+        var details = opener && opener.closest("details");
+        if (spec.close) {
+            var close = document.querySelector(spec.close);
+            if (close && present(close)) close.click();
+        } else if (details) {
+            details.open = false;
+        } else if (opener && opener.getAttribute("aria-expanded") === "true") {
+            opener.click();
+        } else if (opener && spec.area && present(document.querySelector(spec.area))) {
+            opener.click();
+        }
+    }
+
+    function restoreTyped() {
+        if (!typed) return;
+        typed.node.value = typed.value;
+        if (typed.live) typed.node.dispatchEvent(new Event("input", { bubbles: true }));
+        typed = null;
+    }
+
+    function leaveStep() {
+        undoPeek();
+        restoreTyped();
     }
 
     function end() {
+        run += 1;
+        busy = false;
         store("sessionStorage", STATE_KEY, null);
         current = -1;
+        leaveStep();
+        closeDrawer();
         teardown();
     }
 
     function onKey(ev) {
         if (ev.key === "Escape") end();
+        else if (busy) return;
         else if (ev.key === "ArrowRight") next();
         else if (ev.key === "ArrowLeft") back();
     }
@@ -364,19 +721,31 @@
         window.location.href = href;
     }
 
-    function next() {
+    async function next() {
+        if (busy) return;
         var step = steps[current];
+        var token = run;
         if (step && step.go) {
             var link = target && (step.link ? target.querySelector(step.link) : target);
             var href = link && (link.getAttribute("href") || "");
-            if (href) { navigate(href, current + 1); return; }
+            if (href) {
+                busy = true;
+                hideCard();
+                await demoClick(link, function () { navigate(href, current + 1); }, token);
+                return;
+            }
         }
         if (step && step.submit && target && target.value) {
             var form = document.querySelector(step.submit);
             if (form) {
-                closeDrawer();
-                saveState(current + 1, true);
-                if (form.requestSubmit) form.requestSubmit(); else form.submit();
+                busy = true;
+                var send = form.querySelector("button[type='submit'], input[type='submit']");
+                hideCard();
+                await demoClick(send && present(send) ? send : target, function () {
+                    closeDrawer();
+                    saveState(current + 1, true);
+                    if (form.requestSubmit) form.requestSubmit(); else form.submit();
+                }, token);
                 return;
             }
         }
@@ -386,26 +755,20 @@
     }
 
     function back() {
+        if (busy) return;
         var i = nearestOnPage(current - 1, -1);
         if (i >= 0) show(i);
     }
 
-    function startTour(name, hrefIfElsewhere) {
+    function startTour(name) {
         var list = TOURS[name];
         if (!list) return;
         var here = -1;
         for (var i = 0; i < list.length; i++) {
             if (list[i].page === page) { here = i; break; }
         }
-        if (here < 0) {
-            if (hrefIfElsewhere) {
-                window.location.href = hrefIfElsewhere + (hrefIfElsewhere.indexOf("?") >= 0 ? "&" : "?") + "tour=" + name;
-            } else if (name === "main") {
-                window.location.href = document.body.getAttribute("data-tour-start-url") || "/tour";
-            }
-            return;
-        }
-        if (layer) teardown();
+        if (here < 0) return;
+        if (layer) end();
         tourName = name;
         steps = list;
         lastFocus = document.activeElement;
@@ -414,46 +777,91 @@
         if (first >= 0) show(first);
     }
 
-    // Opens what the step needs; true when that needs a moment to lay out.
-    function prepare(step) {
-        var waited = false;
-        if (openDrawer && openDrawer !== step.drawer) { closeDrawer(); waited = true; }
+    // A tour from anywhere: here if it has steps on this page (the main one
+    // always goes through /tour for its example), else on its first page.
+    function launch(name) {
+        closePicker();
+        if (layer) end();
+        store("sessionStorage", STATE_KEY, null);
+        if (name !== "main" && runsOn(name, page)) { startTour(name); return; }
+        var base = document.body.getAttribute("data-tour-start-url") || "/tour";
+        window.location.href = base + "?t=" + encodeURIComponent(name);
+    }
+
+    // Opens what the step needs, showing each click.
+    async function prepare(step, token) {
+        if (openDrawer && openDrawer !== step.drawer) {
+            closeDrawer();
+            await wait(320);
+            if (token !== run) return;
+        }
         if (step.drawer && openDrawer !== step.drawer) {
-            click(step.drawer.open);
+            var opener = document.querySelector(step.drawer.open);
+            await demoClick(opener, function () { if (opener) opener.click(); }, token);
+            if (token !== run) return;
             openDrawer = step.drawer;
-            waited = true;
+            await wait(380);
+            if (token !== run) return;
         }
         if (step.expand) {
             var details = document.querySelector(step.expand);
-            if (details && !details.open) { details.open = true; waited = true; }
+            if (details && !details.open) {
+                var summary = details.querySelector("summary");
+                await demoClick(summary, function () {
+                    if (summary) summary.click();
+                    else details.open = true;
+                }, token);
+                await wait(320);
+                if (token !== run) return;
+                if (!details.open) details.open = true;
+            }
         }
-        return waited;
+        if (step.peek) {
+            var shown = step.peek.area && document.querySelector(step.peek.area);
+            var trigger = document.querySelector(step.peek.open);
+            if (trigger && present(trigger) && !(shown && present(shown))) {
+                await demoClick(trigger, function () { trigger.click(); }, token);
+                if (token !== run) return;
+                peeked = step.peek;
+                await wait(320);
+            }
+        }
     }
 
-    function show(index) {
+    async function show(index) {
         build();
-        window.clearTimeout(timer);
+        var token = ++run;
+        busy = true;
         current = index;
         saveState(index);
-        var waited = prepare(steps[index]);
-        card.hidden = true;
-        timer = window.setTimeout(function () { render(index); }, waited ? 380 : 0);
+        hideCard();
+        leaveStep();
+        var step = steps[index];
+        if (step.before) step.before();
+        await prepare(step, token);
+        if (token !== run) return;
+        render(index, token);
     }
 
-    function render(index) {
-        if (!card || current !== index) return;
+    function render(index, token) {
+        if (!card || token !== run) return;
         var step = steps[index];
+        var isLast = index === steps.length - 1;
         target = findTarget(step);
+        area = step.peek && step.peek.area ? document.querySelector(step.peek.area) : null;
+        if (area && !present(area)) area = null;
         layer.classList.toggle("is-centered", !target);
-        card.hidden = false;
-
-        if (step.fill && target) {
-            var value = typeof step.fill === "function" ? step.fill() : step.fill;
-            if (value) target.value = value;
-        }
 
         card.innerHTML = "";
-        card.appendChild(el("p", "tp-tour-count", (index + 1) + " / " + steps.length));
+        var head = el("div", "tp-tour-head");
+        head.appendChild(el("span", "tp-tour-name", infoOf(tourName).title));
+        head.appendChild(el("span", "tp-tour-count", (index + 1) + " / " + steps.length));
+        card.appendChild(head);
+        var bar = el("div", "tp-tour-progress");
+        var fill = el("span");
+        fill.style.width = Math.round((index / steps.length) * 100) + "%";
+        bar.appendChild(fill);
+        card.appendChild(bar);
         var title = el("h2", "tp-tour-title", step.title);
         title.id = "tp-tour-title";
         card.appendChild(title);
@@ -461,26 +869,17 @@
 
         var actions = el("div", "tp-tour-actions");
         var focusBtn;
-        if (step.choices) {
-            var list = el("div", "tp-tour-choices");
-            step.choices.forEach(function (choice) {
-                var href = choice.href ? choice.href() : "";
-                var runsHere = TOURS[choice.tour].some(function (s) { return s.page === page; });
-                if (!runsHere && !href) return;
-                list.appendChild(button(choice.label + " →", "secondary", function () {
-                    end();
-                    startTour(choice.tour, href);
-                }));
-            });
-            card.appendChild(list);
+        if (isLast) {
+            markDone(tourName);
+            card.appendChild(suggestions());
+            actions.appendChild(button("All tours", "ghost", function () { end(); openPicker(); }));
             actions.appendChild(el("span", "tp-tour-spacer"));
             focusBtn = button("Done", "primary", end);
         } else {
-            var last = nearestOnPage(index + 1, 1) < 0 && !step.go && !step.submit;
-            if (!last) actions.appendChild(button("Skip", "ghost", end));
+            actions.appendChild(button("Skip", "ghost", end));
             actions.appendChild(el("span", "tp-tour-spacer"));
             if (nearestOnPage(index - 1, -1) >= 0) actions.appendChild(button("Back", "secondary", back));
-            focusBtn = button(last ? "Done" : (step.nextLabel ? step.nextLabel + " →" : "Next"), "primary", next);
+            focusBtn = button(step.nextLabel ? step.nextLabel + " →" : "Next", "primary", next);
         }
         actions.appendChild(focusBtn);
         card.appendChild(actions);
@@ -488,26 +887,85 @@
         if (target) {
             var rect = target.getBoundingClientRect();
             var fits = rect.height < window.innerHeight * 0.6;
-            target.scrollIntoView({ block: fits ? "center" : "start", behavior: REDUCED.matches ? "auto" : "smooth" });
+            if (!inView(target)) {
+                target.scrollIntoView({ block: fits ? "center" : "start", behavior: motion() ? "smooth" : "auto" });
+            }
         }
+        card.classList.remove("is-hidden", "is-in");
         place();
+        land();
+        void card.offsetWidth;
+        card.classList.add("is-in");
+        window.requestAnimationFrame(function () {
+            fill.style.width = Math.round(((index + 1) / steps.length) * 100) + "%";
+        });
         focusBtn.focus({ preventScroll: true });
+        busy = false;
+
+        if (step.fill && target) {
+            var value = typeof step.fill === "function" ? step.fill() : step.fill;
+            var input = target.matches("input, textarea") ? target : target.querySelector("input, textarea");
+            if (value && input) {
+                if (step.demo) typed = { node: input, value: input.value, live: !!step.live };
+                focusBtn.disabled = true;
+                typeInto(input, value, !!step.live, token).then(function () {
+                    if (token !== run) return;
+                    focusBtn.disabled = false;
+                    focusBtn.focus({ preventScroll: true });
+                });
+            }
+        }
+    }
+
+    function suggestions() {
+        var done = doneTours();
+        var others = TOUR_INFO.filter(function (t) { return t.name !== tourName; });
+        others.sort(function (a, b) { return (done.indexOf(a.name) >= 0) - (done.indexOf(b.name) >= 0); });
+        var list = el("div", "tp-tour-choices");
+        others.slice(0, 3).forEach(function (t) {
+            var b = button("", "secondary", function () { launch(t.name); });
+            b.appendChild(el("span", "tp-tour-choice-title", t.title));
+            b.appendChild(el("span", "tp-tour-choice-meta", done.indexOf(t.name) >= 0 ? "Done ✓" : t.minutes + " min"));
+            list.appendChild(b);
+        });
+        return list;
+    }
+
+    // A short ring that grows out of the highlight when it lands.
+    function land() {
+        if (!spot || !target || !motion()) return;
+        spot.classList.remove("is-landing");
+        void spot.offsetWidth;
+        spot.classList.add("is-landing");
+    }
+
+    function rectOf() {
+        var r = target.getBoundingClientRect();
+        var box = { top: r.top, left: r.left, right: r.right, bottom: r.bottom };
+        if (area && present(area)) {
+            var a = area.getBoundingClientRect();
+            box.top = Math.min(box.top, a.top);
+            box.left = Math.min(box.left, a.left);
+            box.right = Math.max(box.right, a.right);
+            box.bottom = Math.max(box.bottom, a.bottom);
+        }
+        return box;
     }
 
     function place() {
-        if (!card || card.hidden) return;
+        if (!card) return;
         var vw = window.innerWidth;
         var vh = window.innerHeight;
         var gap = 12;
-        card.style.top = card.style.left = "";
-        card.classList.remove("is-top", "is-bottom", "is-center");
 
         if (!target) {
             spot.style.cssText = "";
+            card.style.top = card.style.left = "";
+            card.classList.remove("is-top", "is-bottom");
             card.classList.add("is-center");
             return;
         }
-        var r = target.getBoundingClientRect();
+        var r = rectOf();
         var pad = 6;
         var top = Math.max(r.top - pad, 0);
         var bottom = Math.min(r.bottom + pad, vh);
@@ -516,10 +974,13 @@
         spot.style.left = left + "px";
         spot.style.width = Math.max(Math.min(r.right + pad, vw) - left, 0) + "px";
         spot.style.height = Math.max(bottom - top, 0) + "px";
+        if (card.classList.contains("is-hidden")) return;
 
+        card.classList.remove("is-top", "is-bottom", "is-center");
         if (PHONE.matches) {
             // Full-width card at the edge away from the target (the thumb
             // bar sits at the bottom).
+            card.style.top = card.style.left = "";
             card.classList.add((r.top + r.bottom) / 2 > vh / 2 ? "is-top" : "is-bottom");
             return;
         }
@@ -548,8 +1009,61 @@
         card.style.left = Math.min(Math.max(x, gap * 2), vw - cw - gap * 2) + "px";
     }
 
+    /* ── Picker: every tour, in one place ─────────────────────────────── */
+
+    function closePicker() {
+        if (!picker) return;
+        document.removeEventListener("keydown", pickerKey);
+        picker.remove();
+        picker = null;
+    }
+
+    function pickerKey(ev) {
+        if (ev.key === "Escape") closePicker();
+    }
+
+    function openPicker() {
+        closePicker();
+        var done = doneTours();
+        picker = el("div", "tp-tour-picker");
+        var scrim = el("div", "tp-tour-picker-scrim");
+        scrim.addEventListener("click", closePicker);
+        picker.appendChild(scrim);
+        var box = el("div", "tp-tour-card tp-tour-card--picker is-center is-in");
+        box.setAttribute("role", "dialog");
+        box.setAttribute("aria-modal", "true");
+        box.setAttribute("aria-labelledby", "tp-tour-picker-title");
+        var title = el("h2", "tp-tour-title", "Tours");
+        title.id = "tp-tour-picker-title";
+        box.appendChild(title);
+        box.appendChild(el("p", "tp-tour-text", "Short walkthroughs on the real pages. Pick one."));
+        var list = el("div", "tp-tour-pick-list");
+        TOUR_INFO.forEach(function (t) {
+            var row = el("button", "tp-tour-pick");
+            row.type = "button";
+            var copy = el("span", "tp-tour-pick-copy");
+            copy.appendChild(el("span", "tp-tour-pick-title", t.title));
+            copy.appendChild(el("span", "tp-tour-pick-text", t.text));
+            row.appendChild(copy);
+            var isDone = done.indexOf(t.name) >= 0;
+            row.appendChild(el("span", "tp-tour-pick-meta" + (isDone ? " is-done" : ""), isDone ? "Done ✓" : t.minutes + " min"));
+            row.addEventListener("click", function () { launch(t.name); });
+            list.appendChild(row);
+        });
+        box.appendChild(list);
+        var actions = el("div", "tp-tour-actions");
+        actions.appendChild(el("span", "tp-tour-spacer"));
+        actions.appendChild(button("Close", "secondary", closePicker));
+        box.appendChild(actions);
+        picker.appendChild(box);
+        document.body.appendChild(picker);
+        document.addEventListener("keydown", pickerKey);
+        var first = list.querySelector("button");
+        if (first) first.focus({ preventScroll: true });
+    }
+
     function offer() {
-        var box = el("div", "tp-tour-card tp-tour-offer");
+        var box = el("div", "tp-tour-card tp-tour-offer is-in");
         box.setAttribute("role", "dialog");
         box.setAttribute("aria-labelledby", "tp-tour-offer-title");
         var title = el("h2", "tp-tour-title", "New here?");
@@ -557,6 +1071,11 @@
         box.appendChild(title);
         box.appendChild(el("p", "tp-tour-text", "Want a quick tour? It takes a couple of minutes."));
         var actions = el("div", "tp-tour-actions");
+        actions.appendChild(button("All tours", "ghost", function () {
+            store("localStorage", SEEN_KEY, "1");
+            box.remove();
+            openPicker();
+        }));
         actions.appendChild(el("span", "tp-tour-spacer"));
         actions.appendChild(button("No thanks", "secondary", function () {
             store("localStorage", SEEN_KEY, "1");
@@ -565,26 +1084,21 @@
         actions.appendChild(button("Show me", "primary", function () {
             store("localStorage", SEEN_KEY, "1");
             box.remove();
-            window.location.href = document.body.getAttribute("data-tour-start-url") || "/tour";
+            launch("main");
         }));
         box.appendChild(actions);
         document.body.appendChild(box);
     }
 
-    // data-tp-tour-start="<name>": that tour, in place. The main tour always
-    // goes through /tour (the link's own href), which picks the example.
+    // data-tp-tour-start="<name>" starts that tour; empty opens the picker.
+    // The link's own href (/tour) is the fallback without JS.
     document.addEventListener("click", function (ev) {
         var trigger = ev.target.closest && ev.target.closest("[data-tp-tour-start]");
         if (!trigger) return;
-        var name = trigger.getAttribute("data-tp-tour-start") || "main";
-        // Always from step 1: forget any tour left half-way.
-        store("sessionStorage", STATE_KEY, null);
-        if (name === "main") return;
-        if (TOURS[name] && TOURS[name].some(function (s) { return s.page === page; })) {
-            ev.preventDefault();
-            end();
-            startTour(name);
-        }
+        ev.preventDefault();
+        var name = trigger.getAttribute("data-tp-tour-start");
+        if (name && TOURS[name]) launch(name);
+        else openPicker();
     });
 
     var params = new URLSearchParams(window.location.search);

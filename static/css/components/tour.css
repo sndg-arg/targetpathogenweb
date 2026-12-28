@@ -1,6 +1,7 @@
-/* Onboarding tour (js/global/tour.js): a scrim with a cut-out around the
-   step's element, and a card beside it. Above drawers and dialogs, below
-   the site tooltip. */
+/* Onboarding tours (js/global/tour.js): a scrim with a cut-out around the
+   step's element, a card beside it, and a ghost cursor that shows each
+   click the tour makes. Above drawers and dialogs, below the site tooltip:
+   layer 2500 < ripple 2505 < card 2510 < cursor 2520 < picker 2530. */
 
 .tp-tour-layer {
     position: fixed;
@@ -10,6 +11,7 @@
 
 .tp-tour-layer.is-centered {
     background: var(--tp-color-scrim);
+    animation: tp-tour-fade 240ms ease backwards;
 }
 
 .tp-tour-spot {
@@ -18,12 +20,32 @@
     box-shadow: 0 0 0 200vmax var(--tp-color-scrim);
     outline: 2px solid var(--tp-color-accent-line);
     pointer-events: none;
-    transition: top 180ms ease, left 180ms ease, width 180ms ease, height 180ms ease;
+    transition:
+        top 420ms cubic-bezier(0.22, 1, 0.36, 1),
+        left 420ms cubic-bezier(0.22, 1, 0.36, 1),
+        width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+        height 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The ring that grows out of the highlight when it lands. */
+.tp-tour-spot::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border: 2px solid var(--tp-color-accent-line);
+    border-radius: inherit;
+    opacity: 0;
+}
+
+.tp-tour-spot.is-landing::after {
+    animation: tp-tour-ping 900ms cubic-bezier(0.22, 1, 0.36, 1) 260ms;
 }
 
 .tp-tour-layer.is-centered .tp-tour-spot {
     display: none;
 }
+
+/* ── Card ── */
 
 .tp-tour-card {
     position: fixed;
@@ -35,7 +57,19 @@
     border: 1px solid var(--tp-color-border-soft);
     border-radius: var(--tp-radius-md);
     box-shadow: var(--tp-shadow-lg);
-    animation: tp-tour-in 180ms ease backwards;
+    transition: opacity 140ms ease, visibility 0s linear 0s;
+}
+
+.tp-tour-card.is-in {
+    animation: tp-tour-in 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.tp-tour-card.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    animation: none;
+    transition: opacity 140ms ease, visibility 0s linear 140ms;
 }
 
 .tp-tour-card.is-center {
@@ -49,11 +83,39 @@
     bottom: var(--tp-space-5);
 }
 
-.tp-tour-count {
-    margin: 0 0 var(--tp-space-2);
+.tp-tour-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--tp-space-3);
     font-size: var(--tp-font-size-xs);
     font-weight: 500;
     color: var(--tp-color-text-muted);
+}
+
+.tp-tour-name {
+    text-transform: uppercase;
+    letter-spacing: var(--tp-tracking-label);
+}
+
+.tp-tour-count {
+    font-variant-numeric: tabular-nums;
+}
+
+.tp-tour-progress {
+    height: 2px;
+    margin: var(--tp-space-2) 0 var(--tp-space-4);
+    border-radius: var(--tp-radius-pill);
+    background: var(--tp-color-border-soft);
+    overflow: hidden;
+}
+
+.tp-tour-progress span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--tp-color-accent-line);
+    transition: width 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tp-tour-title {
@@ -82,12 +144,200 @@
     flex: 1;
 }
 
-.tp-tour-actions .tp-btn--ghost {
+.tp-tour-actions .tp-btn--ghost:first-child {
     margin-left: calc(-1 * var(--tp-space-2));
 }
 
+/* End card: other tours, one per row. */
+.tp-tour-choices {
+    display: grid;
+    gap: var(--tp-space-2);
+    margin-top: var(--tp-space-4);
+}
+
+.tp-tour-choices .tp-btn {
+    justify-content: space-between;
+    gap: var(--tp-space-3);
+}
+
+.tp-tour-choice-meta {
+    font-size: var(--tp-font-size-xs);
+    font-weight: 400;
+    color: var(--tp-color-text-muted);
+}
+
+/* ── Ghost cursor and click ripple ── */
+
+.tp-tour-cursor {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 2520;
+    width: 22px;
+    height: 26px;
+    pointer-events: none;
+    opacity: 0;
+    transition-property: transform, opacity;
+    transition-duration: 600ms, 200ms;
+    transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1), ease;
+    will-change: transform;
+}
+
+.tp-tour-cursor.is-visible {
+    opacity: 1;
+}
+
+.tp-tour-cursor.is-jumping {
+    transition: none;
+}
+
+.tp-tour-cursor svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    transform-origin: 2px 2px;
+    transition: transform 110ms ease;
+    filter: drop-shadow(0 2px 3px var(--tp-color-scrim));
+}
+
+.tp-tour-cursor path {
+    fill: var(--tp-color-text-primary);
+    stroke: var(--tp-color-surface);
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+}
+
+.tp-tour-cursor.is-pressing svg {
+    transform: scale(0.84);
+}
+
+.tp-tour-ripple {
+    position: fixed;
+    z-index: 2505;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border: 2px solid var(--tp-color-accent-line);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: tp-tour-ripple 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ── Picker: every tour ── */
+
+.tp-tour-picker {
+    position: fixed;
+    inset: 0;
+    z-index: 2530;
+}
+
+.tp-tour-picker-scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--tp-color-scrim);
+    animation: tp-tour-fade 200ms ease backwards;
+}
+
+.tp-tour-card--picker {
+    width: min(520px, calc(100vw - 2 * var(--tp-space-5)));
+    max-height: calc(100vh - 2 * var(--tp-space-6));
+    overflow-y: auto;
+}
+
+.tp-tour-pick-list {
+    margin-top: var(--tp-space-4);
+    border-top: 1px solid var(--tp-color-border-soft);
+}
+
+.tp-tour-pick {
+    display: flex;
+    align-items: center;
+    gap: var(--tp-space-4);
+    width: 100%;
+    padding: var(--tp-space-3) var(--tp-space-2);
+    border: 0;
+    border-bottom: 1px solid var(--tp-color-border-soft);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+}
+
+.tp-tour-pick:hover,
+.tp-tour-pick:focus-visible {
+    background: var(--tp-color-surface-soft);
+}
+
+.tp-tour-pick:focus-visible {
+    outline: 2px solid var(--tp-focus-color);
+    outline-offset: -2px;
+}
+
+.tp-tour-pick-copy {
+    display: grid;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+}
+
+.tp-tour-pick-title {
+    font-weight: 500;
+}
+
+.tp-tour-pick-text {
+    font-size: var(--tp-font-size-xs);
+    color: var(--tp-color-text-muted);
+}
+
+.tp-tour-pick-meta {
+    flex: none;
+    font-size: var(--tp-font-size-xs);
+    color: var(--tp-color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.tp-tour-pick-meta.is-done {
+    color: var(--tp-color-success-ink);
+}
+
+/* Each row nudges right on hover: an arrow appears. */
+.tp-tour-pick::after {
+    content: "→";
+    flex: none;
+    color: var(--tp-color-text-muted);
+    opacity: 0;
+    translate: -4px 0;
+    transition: opacity 140ms ease, translate 180ms ease;
+}
+
+.tp-tour-pick:hover::after,
+.tp-tour-pick:focus-visible::after {
+    opacity: 1;
+    translate: 0 0;
+}
+
 @keyframes tp-tour-in {
+    from {
+        opacity: 0;
+        translate: 0 8px;
+        scale: 0.98;
+    }
+}
+
+@keyframes tp-tour-fade {
     from { opacity: 0; }
+}
+
+@keyframes tp-tour-ping {
+    0% { opacity: 0.9; inset: -2px; }
+    100% { opacity: 0; inset: -14px; }
+}
+
+@keyframes tp-tour-ripple {
+    0% { opacity: 0.9; transform: scale(0.6); }
+    100% { opacity: 0; transform: scale(3.6); }
 }
 
 /* Phones: a full-width card on the edge away from the highlighted element. */
@@ -111,23 +361,28 @@
         top: calc(var(--tp-space-3) + env(safe-area-inset-top, 0px));
         bottom: auto;
     }
+
+    .tp-tour-card--picker {
+        max-height: calc(100vh - 2 * var(--tp-space-5));
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .tp-tour-card,
-    .tp-tour-spot {
+    .tp-tour-card.is-in,
+    .tp-tour-spot,
+    .tp-tour-spot.is-landing::after,
+    .tp-tour-layer.is-centered,
+    .tp-tour-picker-scrim,
+    .tp-tour-progress span,
+    .tp-tour-pick,
+    .tp-tour-pick::after {
         animation: none;
         transition: none;
     }
-}
 
-/* End card: the detailed tours, one per row. */
-.tp-tour-choices {
-    display: grid;
-    gap: var(--tp-space-2);
-    margin-top: var(--tp-space-4);
-}
-
-.tp-tour-choices .tp-btn {
-    justify-content: flex-start;
+    .tp-tour-cursor,
+    .tp-tour-ripple {
+        display: none;
+    }
 }
