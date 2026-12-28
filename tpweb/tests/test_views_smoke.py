@@ -256,9 +256,13 @@ class StaticContentViewTests(LoggedInTestCase):
         response = self.client.get(reverse("tpwebapp:data_sources"))
         self.assertEqual(response.status_code, 200)
 
-    def test_guide_renders(self):
-        response = self.client.get(reverse("tpwebapp:guide"))
-        self.assertEqual(response.status_code, 200)
+    def test_tour_redirects_to_a_genome_or_the_genome_list(self):
+        response = self.client.get(reverse("tpwebapp:tour"))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(
+            response["Location"].endswith("?tour=1")
+            or response["Location"] == reverse("tpwebapp:genomes_list")
+        )
 
     def test_robots_txt_renders(self):
         response = self.client.get(reverse("tpwebapp:robots_txt"))

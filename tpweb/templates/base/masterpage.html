@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N" crossorigin="anonymous">
     <link rel="stylesheet" href="{% static 'css/components/ui-system.css' %}?v=20261204-mobile2">
     <link rel="stylesheet" href="{% static 'css/components/agent-drawer.css' %}?v=20261123-touch">
+    <link rel="stylesheet" href="{% static 'css/components/tour.css' %}?v=20261228">
     <style>
         :root {
             --tp-color-text-primary: #132f3d;
@@ -1877,7 +1878,7 @@
     {# Phone layer (<= 720px), last so it wins: see the file header. #}
     <link rel="stylesheet" href="{% static 'css/components/mobile.css' %}?v=20261203-mobile7">
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}{% endblock %}" data-view-name="{{ request.resolver_match.view_name }}" data-tour-start-url="{% url 'tpwebapp:tour' %}">
 <div id="tp-page-loader" class="tp-page-loader" role="status" aria-live="polite" aria-hidden="true">
     <div class="tp-page-loader-card">
         <div class="tp-page-loader-head">
@@ -1923,15 +1924,15 @@
             {% endif %}
             {% with url_name=request.resolver_match.url_name %}
             <div class="dropdown tp-topbar-desktop-about">
-                <button class="tp-topbar-desktop-link tp-topbar-desktop-link--menu {% if url_name == 'guide' or url_name == 'data_sources' or url_name == 'about_us' or url_name == 'design_system' %}active{% endif %}" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                <button class="tp-topbar-desktop-link tp-topbar-desktop-link--menu {% if url_name == 'data_sources' or url_name == 'about_us' or url_name == 'design_system' %}active{% endif %}" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                     <span class="tp-topbar-desktop-link-icon" aria-hidden="true">{% include "components/icons/info.html" %}</span>
                     <span>{% trans "About" %}</span>
                     <span class="tp-topbar-desktop-account-caret" aria-hidden="true">{% include "components/icons/chevron_down.html" %}</span>
                 </button>
                 <div class="dropdown-menu tp-topbar-desktop-account-menu">
-                    <a class="dropdown-item tp-topbar-desktop-account-item {% if url_name == 'guide' %}active{% endif %}" href="{% url 'tpwebapp:guide' %}">
+                    <a class="dropdown-item tp-topbar-desktop-account-item" href="{% url 'tpwebapp:tour' %}" data-tp-tour-start>
                         <span class="tp-topbar-desktop-account-item-icon" aria-hidden="true">{% include "components/icons/play.html" %}</span>
-                        {% trans "Guide" %}
+                        {% trans "Take the tour" %}
                     </a>
                     <a class="dropdown-item tp-topbar-desktop-account-item {% if url_name == 'data_sources' %}active{% endif %}" href="{% url 'tpwebapp:data_sources' %}">
                         <span class="tp-topbar-desktop-account-item-icon" aria-hidden="true">{% include "components/icons/flask.html" %}</span>
@@ -2058,7 +2059,7 @@
                 </li>
                 {% endif %}
                 <li class="nav-item">
-                    <a class="nav-link{% if url_name == 'guide' %} is-active{% endif %}" {% if url_name == 'guide' %}aria-current="page"{% endif %} href="{% url 'tpwebapp:guide' %}">{% trans "Guide" %}</a>
+                    <a class="nav-link" href="{% url 'tpwebapp:tour' %}">{% trans "Take the tour" %}</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link{% if url_name == 'data_sources' %} is-active{% endif %}" {% if url_name == 'data_sources' %}aria-current="page"{% endif %} href="{% url 'tpwebapp:data_sources' %}">{% trans "Methodology" %}</a>
@@ -2148,7 +2149,7 @@
     {% block footer %}
     <div class="tp-footer-inner">
         <span>{% trans "Target Pathogen · Facultad de Ciencias Exactas y Naturales, Universidad de Buenos Aires" %}</span>
-        <a href="{% url 'tpwebapp:guide' %}">{% trans "Guide" %}</a>
+        <a href="{% url 'tpwebapp:tour' %}" data-tp-tour-start>{% trans "Take the tour" %}</a>
         <a href="{% url 'tpwebapp:data_sources' %}">{% trans "Methodology" %}</a>
         <a href="{% url 'tpwebapp:about_us' %}">{% trans "About us" %}</a>
         <a href="{% url 'tpwebapp:about_us' %}#cite">{% trans "How to cite" %}</a>
@@ -2349,5 +2350,6 @@
 {% endblock %}
 <script src="{% static 'js/global/page-chrome-init.js' %}?v=20261204-mobile2"></script>
 <script src="{% static 'js/global/tp-motion.js' %}?v=20261026-quiet"></script>
+<script src="{% static 'js/global/tour.js' %}?v=20261228"></script>
 </body>
 </html>

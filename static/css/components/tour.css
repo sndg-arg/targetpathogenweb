@@ -1,0 +1,122 @@
+/* Onboarding tour (js/global/tour.js): a scrim with a cut-out around the
+   step's element, and a card beside it. Above drawers and dialogs, below
+   the site tooltip. */
+
+.tp-tour-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 2500;
+}
+
+.tp-tour-layer.is-centered {
+    background: var(--tp-color-scrim);
+}
+
+.tp-tour-spot {
+    position: fixed;
+    border-radius: var(--tp-radius-sm);
+    box-shadow: 0 0 0 200vmax var(--tp-color-scrim);
+    outline: 2px solid var(--tp-color-accent-line);
+    pointer-events: none;
+    transition: top 180ms ease, left 180ms ease, width 180ms ease, height 180ms ease;
+}
+
+.tp-tour-layer.is-centered .tp-tour-spot {
+    display: none;
+}
+
+.tp-tour-card {
+    position: fixed;
+    z-index: 2510;
+    width: min(360px, calc(100vw - 2 * var(--tp-space-5)));
+    padding: var(--tp-space-5);
+    background: var(--tp-color-surface);
+    color: var(--tp-color-text-primary);
+    border: 1px solid var(--tp-color-border-soft);
+    border-radius: var(--tp-radius-md);
+    box-shadow: var(--tp-shadow-lg);
+    animation: tp-tour-in 180ms ease backwards;
+}
+
+.tp-tour-card.is-center {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.tp-tour-offer {
+    left: var(--tp-space-5);
+    bottom: var(--tp-space-5);
+}
+
+.tp-tour-count {
+    margin: 0 0 var(--tp-space-2);
+    font-size: var(--tp-font-size-xs);
+    font-weight: 500;
+    color: var(--tp-color-text-muted);
+}
+
+.tp-tour-title {
+    margin: 0;
+    font-family: var(--tp-font-head);
+    font-size: var(--tp-font-size-lg);
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.tp-tour-text {
+    margin: var(--tp-space-2) 0 0;
+    font-size: var(--tp-font-size-sm);
+    line-height: 1.5;
+    color: var(--tp-color-text-secondary);
+}
+
+.tp-tour-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--tp-space-2);
+    margin-top: var(--tp-space-5);
+}
+
+.tp-tour-spacer {
+    flex: 1;
+}
+
+.tp-tour-actions .tp-btn--ghost {
+    margin-left: calc(-1 * var(--tp-space-2));
+}
+
+@keyframes tp-tour-in {
+    from { opacity: 0; }
+}
+
+/* Phones: a full-width card on the edge away from the highlighted element. */
+@media (max-width: 720px) {
+    .tp-tour-card,
+    .tp-tour-card.is-center {
+        left: var(--tp-space-3);
+        right: var(--tp-space-3);
+        width: auto;
+        transform: none;
+    }
+
+    .tp-tour-card.is-center,
+    .tp-tour-card.is-bottom,
+    .tp-tour-offer {
+        top: auto;
+        bottom: calc(var(--tp-space-3) + env(safe-area-inset-bottom, 0px));
+    }
+
+    .tp-tour-card.is-top {
+        top: calc(var(--tp-space-3) + env(safe-area-inset-top, 0px));
+        bottom: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tp-tour-card,
+    .tp-tour-spot {
+        animation: none;
+        transition: none;
+    }
+}

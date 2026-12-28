@@ -1,11 +1,12 @@
-from django.shortcuts import render
+from django.shortcuts import redirect
+from django.urls import reverse
 from django.views import View
 
 from tpweb.services.genomes import build_genomes_dto, build_genomes_queryset, safe_int
 
 
 def pick_example_genome(genomes_dto):
-    """The genome the guide's steps link to: the richest one this user can
+    """The genome the onboarding tour runs on: the richest one this user can
     open (curated analysis first, then most proteins), or None."""
     if not genomes_dto:
         return None
@@ -18,13 +19,13 @@ def pick_example_genome(genomes_dto):
     )
 
 
-class GuideView(View):
-    """/guide: short how-to recipes whose steps open the real pages on an
-    example genome."""
-
-    template_name = "about/guide.html"
+class TourStartView(View):
+    """/tour: opens the example genome's overview with ?tour=1, which starts
+    the onboarding tour (static/js/global/tour.js)."""
 
     def get(self, request, *args, **kwargs):
         genomes = build_genomes_queryset(user=request.user)
         example = pick_example_genome(build_genomes_dto(genomes, user=request.user))
-        return render(request, self.template_name, {"example_genome": example})
+        if example is None:
+            return redirect("tpwebapp:genomes_list")
+        return redirect(reverse("tpwebapp:assembly", args=[example["slug"]]) + "?tour=1")
