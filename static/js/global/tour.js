@@ -1096,9 +1096,6 @@
         return bottom;
     }
 
-    // Scrolls so the highlight is whole and there is room for the card. A
-    // target taller than the window starts right under the card, which sits
-    // above it, instead of the card landing on top of the content.
     // The page glides instead of jumping: ease-in-out, a little longer for a
     // longer trip, and it gives way at once if the reader scrolls themselves.
     function scrollPage(top, token) {
@@ -1156,18 +1153,21 @@
         var ch = card && !phone ? Math.max(card.offsetHeight, 150) : 0;
         var cw = card && !phone ? Math.max(card.offsetWidth, 300) : 0;
         var h = r.bottom - r.top;
-        var room = vh - topBar - 24;
         var need = ch + 40;
         var whole = r.top >= topBar + 12 && r.bottom <= vh - 24;
-        var cardFits = phone || r.top - topBar >= need || vh - r.bottom >= need ||
+        var cardFits = phone || r.top >= need || vh - r.bottom >= need ||
             r.left - cw - 32 >= 0 || r.right + cw + 32 <= vw;
         if (whole && cardFits) return null;
-        // Centered when there's room for the card above it; otherwise just
-        // under the card, which then sits above (a tall target runs off the
-        // bottom rather than the card covering it).
-        var desired = phone
-            ? topBar + Math.max((room - h) / 2, 16)
-            : topBar + Math.max((room - h) / 2, need);
+        // Where the highlight should start: clear of the bars pinned to the
+        // top, and low enough for the card to sit above it. The card may
+        // cover those bars -- they are dimmed anyway -- so its room is
+        // measured from the top of the window, not from under them.
+        var desired = Math.max(topBar + 12, phone ? 16 : need - 8);
+        if (desired + h > vh - 16) {
+            // Taller than what is left: start it right under the bars and let
+            // the card tuck into a corner, so the opening lines are on screen.
+            desired = topBar + 12;
+        }
         var delta = r.top - desired;
         if (Math.abs(delta) < 4) return null;
         return window.scrollY + delta;
@@ -1292,7 +1292,7 @@
             y = bottom + gap;
             x = r.left;
             side = "below";
-        } else if (top - gap - ch >= pinTop + gap) {
+        } else if (top - gap - ch >= gap) {
             y = top - gap - ch;
             x = r.left;
             side = "above";
@@ -1306,8 +1306,11 @@
             x = r.right + gap;
             side = "right";
         } else {
+            // Nothing fits beside a section taller than the screen: the card
+            // tucks into the bottom corner, on the side that leaves the most
+            // of it readable (its opening lines are on the left).
             y = vh - ch - gap * 2;
-            x = r.left;
+            x = r.right - r.left > cw * 2 ? vw - cw - gap * 2 : r.left;
         }
         x = Math.min(Math.max(x, gap * 2), vw - cw - gap * 2);
         card.style.top = y + "px";
