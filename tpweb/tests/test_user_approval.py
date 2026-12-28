@@ -535,14 +535,11 @@ class UserManagementViewTests(TestCase):
         self.assertEqual(body.count(">Owner<"), 1)
         self.assertIn(">Admin<", body)
 
-    def test_wants_collaborator_access_shows_a_badge_and_sorts_first(self):
+    def test_access_requests_get_their_own_section_before_the_roster(self):
         owner = User.objects.create_user(
             username="mgmt-owner12", password="x", is_staff=True, is_superuser=True
         )
-        # Created before mgmt-plain, so -date_joined ordering alone would
-        # put it *second* -- only the wants_collaborator_access-first sort
-        # moves it back to the top.
-        User.objects.create_user(
+        requester = User.objects.create_user(
             username="mgmt-requester",
             password="x",
             is_active=True,
@@ -554,8 +551,36 @@ class UserManagementViewTests(TestCase):
         response = self.client.get(reverse("tpwebapp:user_management"))
         body = response.content.decode()
 
-        self.assertContains(response, "Requested collaborator access")
-        self.assertLess(body.index("mgmt-requester"), body.index("mgmt-plain"))
+        self.assertEqual(list(response.context["access_requests"]), [requester])
+        self.assertNotIn(requester, response.context["approved_users"])
+        self.assertLess(body.index("Access requests"), body.index("mgmt-requester"))
+        self.assertLess(body.index("mgmt-requester"), body.index("Approved users"))
+        self.assertLess(body.index("Approved users"), body.index("mgmt-plain"))
+        # Grant opens the role dialog with Gr-ADI collaborator preselected.
+        self.assertIn('data-role="gates_collaborator"', body)
+
+    def test_post_decline_request_keeps_the_account_and_clears_the_request(self):
+        owner = User.objects.create_user(
+            username="mgmt-owner19", password="x", is_staff=True, is_superuser=True
+        )
+        requester = User.objects.create_user(
+            username="mgmt-requester2",
+            password="x",
+            is_active=True,
+            wants_collaborator_access=True,
+        )
+        self.client.force_login(owner)
+
+        response = self.client.post(
+            reverse("tpwebapp:user_management"),
+            {"action": "decline_request", "user_id": requester.pk},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        requester.refresh_from_db()
+        self.assertTrue(requester.is_active)
+        self.assertFalse(requester.wants_collaborator_access)
+        self.assertEqual(requester.role, User.Role.BASIC)
 
     def test_approved_users_are_grouped_admin_collaborator_consumer_basic(self):
         owner = User.objects.create_user(

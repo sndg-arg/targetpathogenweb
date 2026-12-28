@@ -58,6 +58,23 @@
     grid-template-columns: minmax(0, 1fr) 128px 128px 168px 210px;
 }
 
+/* Revoke access + Decline + Grant. */
+.user-mgmt-list--requests .user-mgmt-list-row {
+    grid-template-columns: minmax(0, 1fr) 128px 300px;
+}
+
+/* Role group label inside the roster: an uppercase rótulo on the page,
+   rows of that role below it. */
+.user-mgmt-list-group {
+    padding: var(--tp-space-5) var(--tp-space-5) var(--tp-space-2);
+    border-bottom: 1px solid var(--tp-color-border-soft);
+    color: var(--tp-color-text-muted);
+    font-size: var(--tp-font-size-xs);
+    font-weight: 500;
+    letter-spacing: var(--tp-tracking-label);
+    text-transform: uppercase;
+}
+
 .user-mgmt-list-row + .user-mgmt-list-row {
     border-top: 1px solid var(--tp-color-border-soft);
 }
@@ -170,6 +187,7 @@ body.user-mgmt-modal-open {
     }
 
     .user-mgmt-list--pending .user-mgmt-list-row,
+    .user-mgmt-list--requests .user-mgmt-list-row,
     .user-mgmt-list--approved .user-mgmt-list-row {
         grid-template-columns: 1fr;
         row-gap: var(--tp-space-2);
@@ -189,6 +207,11 @@ body.user-mgmt-modal-open {
 
     .user-mgmt-list-cell--actions {
         justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .user-mgmt-list-group {
+        padding-inline: var(--tp-space-4);
     }
 }
 

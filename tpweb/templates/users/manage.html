@@ -3,7 +3,7 @@
 {% load static %}
 
 {% block head %}
-    <link rel="stylesheet" href="{% static 'css/pages/user-management.css' %}?v=20261203-mobile4">
+    <link rel="stylesheet" href="{% static 'css/pages/user-management.css' %}?v=20261228-requests">
 {% endblock %}
 
 {% block breadcrumbs %}
@@ -75,6 +75,62 @@
         {% endif %}
     </section>
 
+    <section class="user-mgmt-section" id="access-requests">
+        <div class="section-head">
+            <div>
+                <p class="tp-ui-field-label">{% trans "Waiting" %}</p>
+                <h2 class="tp-section-title">{% trans "Access requests" %}</h2>
+            </div>
+            <span class="tp-chip">{{ access_requests|length }}</span>
+        </div>
+        {% if access_requests %}
+        <div class="user-mgmt-list user-mgmt-list--requests" role="table" aria-label="{% trans 'Access requests' %}">
+            <div class="user-mgmt-list-row user-mgmt-list-row--head" role="row">
+                <span class="user-mgmt-list-cell" role="columnheader">{% trans "Person" %}</span>
+                <span class="user-mgmt-list-cell user-mgmt-list-cell--meta" role="columnheader">{% trans "Requested" %}</span>
+                <span class="user-mgmt-list-cell user-mgmt-list-cell--actions" role="columnheader">{% trans "Actions" %}</span>
+            </div>
+            {% for requester in access_requests %}
+            <div class="user-mgmt-list-row" role="row">
+                <div class="user-mgmt-list-cell user-mgmt-list-cell--person" role="cell">
+                    <span class="user-mgmt-person-name" title="{{ requester.name|default:requester.get_username }}">{{ requester.name|default:requester.get_username }}</span>
+                    <span class="user-mgmt-person-email" title="{{ requester.email }}">{{ requester.email|default:"—" }}</span>
+                    {% if requester.collaborator_institution %}
+                        <span class="user-mgmt-person-institution" title="{{ requester.collaborator_institution }}">{{ requester.collaborator_institution }}</span>
+                    {% endif %}
+                </div>
+                <div class="user-mgmt-list-cell user-mgmt-list-cell--meta" role="cell" data-label="{% trans 'Requested' %}">
+                    {{ requester.date_joined|date:"Y-m-d H:i" }}
+                </div>
+                <div class="user-mgmt-list-cell user-mgmt-list-cell--actions" role="cell">
+                    <button type="button" class="btn tp-btn tp-btn--danger tp-btn--sm user-mgmt-revoke-trigger"
+                            data-user-id="{{ requester.pk }}"
+                            data-user-name="{{ requester.name|default:requester.get_username }}"
+                            aria-haspopup="dialog" aria-controls="user-revoke-modal">
+                        {% trans "Revoke access" %}
+                    </button>
+                    <form method="post" action="{% url 'tpwebapp:user_management' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="user_id" value="{{ requester.pk }}">
+                        <input type="hidden" name="action" value="decline_request">
+                        <button type="submit" class="btn tp-btn tp-btn--secondary tp-btn--sm" title="{% trans 'Keep the account as Basic' %}">{% trans "Decline" %}</button>
+                    </form>
+                    <button type="button" class="btn tp-btn tp-btn--primary tp-btn--sm user-mgmt-edit-trigger"
+                            data-user-id="{{ requester.pk }}"
+                            data-user-name="{{ requester.name|default:requester.get_username }}"
+                            data-role="{{ collaborator_role_value }}"
+                            aria-haspopup="dialog" aria-controls="user-permissions-modal">
+                        {% trans "Grant" %}
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="tp-state-note tp-state-note--empty">{% trans "No open requests." %}</p>
+        {% endif %}
+    </section>
+
     <section class="user-mgmt-section">
         <div class="section-head">
             <div>
@@ -92,14 +148,15 @@
                 <span class="user-mgmt-list-cell user-mgmt-list-cell--role" role="columnheader">{% trans "Role" %}</span>
                 <span class="user-mgmt-list-cell user-mgmt-list-cell--actions" role="columnheader">{% trans "Actions" %}</span>
             </div>
-            {% for approved_user in approved_users %}
+            {% for group in approved_groups %}
+            <div class="user-mgmt-list-group" role="row">
+                <span role="rowheader">{{ group.label }} <span class="tp-count">{{ group.users|length }}</span></span>
+            </div>
+            {% for approved_user in group.users %}
             <div class="user-mgmt-list-row" role="row">
                 <div class="user-mgmt-list-cell user-mgmt-list-cell--person" role="cell">
                     <span class="user-mgmt-person-name" title="{{ approved_user.name|default:approved_user.get_username }}">{{ approved_user.name|default:approved_user.get_username }}</span>
                     <span class="user-mgmt-person-email" title="{{ approved_user.email }}">{{ approved_user.email|default:"—" }}</span>
-                    {% if approved_user.wants_collaborator_access and approved_user.collaborator_institution %}
-                        <span class="user-mgmt-person-institution" title="{{ approved_user.collaborator_institution }}">{{ approved_user.collaborator_institution }}</span>
-                    {% endif %}
                 </div>
                 <div class="user-mgmt-list-cell user-mgmt-list-cell--meta" role="cell" data-label="{% trans 'Signed up' %}">
                     {{ approved_user.date_joined|date:"Y-m-d H:i" }}
@@ -114,9 +171,6 @@
                         <span class="tp-chip">{% trans "Admin" %}</span>
                     {% else %}
                         <span class="tp-chip">{{ approved_user.get_role_display }}</span>
-                    {% endif %}
-                    {% if approved_user.wants_collaborator_access %}
-                        <span class="tp-chip tp-chip--warning">{% trans "Requested collaborator access" %}</span>
                     {% endif %}
                 </div>
                 <div class="user-mgmt-list-cell user-mgmt-list-cell--actions" role="cell">
@@ -139,6 +193,7 @@
                     {% endif %}
                 </div>
             </div>
+            {% endfor %}
             {% endfor %}
         </div>
         {% else %}

@@ -39,6 +39,12 @@ class UserManagementView(PermissionLockedMixin, View):
                 messages.success(request, f"Deleted {username}.")
             else:
                 messages.error(request, "Only a deactivated account can be deleted here.")
+        elif action == "decline_request":
+            # Keeps the account and its role; only the request goes away.
+            if user.wants_collaborator_access:
+                user.wants_collaborator_access = False
+                user.save(update_fields=["wants_collaborator_access"])
+            messages.success(request, f"Declined the request from {user.get_username()}.")
         elif action == "revoke":
             if user.is_superuser:
                 messages.error(request, "Can't revoke a superuser's access here.")
@@ -106,27 +112,40 @@ class UserManagementView(PermissionLockedMixin, View):
 
     def _context(self):
         base_qs = User.objects.exclude(username=PUBLIC_WORKSPACE_USERNAME)
-        approved_users = list(base_qs.filter(is_active=True).order_by("-date_joined"))
-        # The owner (whoever is managing, the row labeled "Owner") first, then
-        # grouped by role: admins, collaborators, consumers, and Basic last.
-        # Within a group, anyone waiting on a collaborator-access request
-        # comes first (self-serve signups make this list grow fast).
-        # list.sort() is stable, so -date_joined is kept inside each group.
-        owner_pk = self.request.user.pk
-        role_rank = {
-            User.Role.GATES_COLLABORATOR: 1,
-            User.Role.GATES_CONSUMER: 2,
-            User.Role.BASIC: 3,
-        }
-        approved_users.sort(
-            key=lambda u: (
-                -1 if u.pk == owner_pk else 0 if u.is_superuser else role_rank.get(u.role, 3),
-                not u.wants_collaborator_access,
-            )
-        )
+        active_users = list(base_qs.filter(is_active=True).order_by("-date_joined"))
+        # Open collaborator-access requests get their own section; the roster
+        # below lists everyone else, grouped by role with the owner first.
+        access_requests = [
+            u for u in active_users if u.wants_collaborator_access and not u.is_superuser
+        ]
+        roster = [u for u in active_users if u not in access_requests]
         return {
             "pending_users": base_qs.filter(is_active=False).order_by("-date_joined"),
-            "approved_users": approved_users,
+            "access_requests": access_requests,
+            "approved_users": roster,
+            "approved_groups": self._roster_groups(roster),
             "profile_presets": profile_presets(),
             "admin_role_value": self.ADMIN_ROLE_VALUE,
+            "collaborator_role_value": User.Role.GATES_COLLABORATOR,
         }
+
+    def _roster_groups(self, users):
+        """[{label, users}] in role order: admins (owner first), Gr-ADI
+        collaborators, consumers, Basic. Empty groups are left out; each
+        group keeps -date_joined order."""
+        owner_pk = self.request.user.pk
+        groups = [
+            ("Admins", lambda u: u.is_superuser),
+            ("Gr-ADI collaborators", lambda u: u.role == User.Role.GATES_COLLABORATOR),
+            ("Gr-ADI consumers", lambda u: u.role == User.Role.GATES_CONSUMER),
+            ("Basic", lambda u: True),
+        ]
+        remaining = list(users)
+        result = []
+        for label, matches in groups:
+            members = [u for u in remaining if matches(u)]
+            remaining = [u for u in remaining if u not in members]
+            members.sort(key=lambda u: u.pk != owner_pk)
+            if members:
+                result.append({"label": label, "users": members})
+        return result
