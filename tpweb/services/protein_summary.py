@@ -1191,20 +1191,21 @@ def build_prioritization(
                 # How the four calls combine: about the whole block, so it
                 # sits under the question, not under one card.
                 "rule": (
-                    "Core when both core calls are True; otherwise soft core when both "
-                    "soft-core calls are True; otherwise accessory."
+                    "Core is True when both core calls are True; soft core, when both "
+                    "soft-core calls are True."
                     if conservation_profile["has_soft"]
-                    else "Core when both core calls are True. No soft-core data for this "
+                    else "Core is True when both core calls are True. No soft-core data for this "
                     "genome yet."
                 ),
-                "verdict": {
-                    "core": "Core gene",
-                    "soft_core": "Soft-core gene",
-                    "accessory": "Accessory gene",
-                    "not_core": "Not a core gene",
-                }[category],
-                "summary": "Conservation",
-                "summary_value": conservation_profile["category_label"],
+                # Plain True/False, like the raw columns: "accessory" read as a
+                # separate call that isn't in the data.
+                "verdict": "Core: True"
+                if category == "core"
+                else "Core: False · soft core: True"
+                if category == "soft_core"
+                else "Core: False",
+                "summary": "Core",
+                "summary_value": "True" if category == "core" else "False",
                 "tone": {"core": "success", "soft_core": "idle"}.get(category, "warning"),
                 "items": items,
             }
@@ -1552,9 +1553,7 @@ def build_target_executive_summary(
         else:
             _append_summary_item(
                 risks,
-                "Accessory gene"
-                if conservation_profile.get("category") == "accessory"
-                else "Not a core gene",
+                "Not a core gene",
                 "Missing from some of the strains analyzed.",
                 "watch",
                 "#section-target-profile",

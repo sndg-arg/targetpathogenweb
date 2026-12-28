@@ -218,6 +218,11 @@
     max-width: 100%;
 }
 
+.formula-example-chip .formula-example-eq {
+    color: var(--tp-color-text-muted);
+    flex: none;
+}
+
 .formula-example-chip code {
     min-width: 0;
     overflow: hidden;

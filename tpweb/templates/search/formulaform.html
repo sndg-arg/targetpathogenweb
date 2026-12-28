@@ -4,7 +4,7 @@
 {% load static %}
 
 {% block head %}
-    <link rel="stylesheet" href="{% static 'css/pages/formula-form.css' %}?v=20261203-mobile4">
+    <link rel="stylesheet" href="{% static 'css/pages/formula-form.css' %}?v=20261228-eq">
 {% endblock %}
 
 {% block breadcrumbs %}
@@ -132,6 +132,7 @@
                                             data-desc="{{ example.desc }}"
                                             aria-label="{{ example.desc }}">
                                         <span>{{ example.label }}</span>
+                                        <span class="formula-example-eq" aria-hidden="true">=</span>
                                         <code>{{ example.expression }}</code>
                                     </button>
                                 {% endfor %}

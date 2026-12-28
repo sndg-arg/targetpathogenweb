@@ -4,7 +4,18 @@ from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
 from django.views import View
 from django.shortcuts import render
-from django.db.models import Case, Count, Exists, IntegerField, OuterRef, Prefetch, Q, Value, When
+from django.db.models import (
+    Case,
+    Count,
+    Exists,
+    IntegerField,
+    OuterRef,
+    Prefetch,
+    Q,
+    Subquery,
+    Value,
+    When,
+)
 from bioseq.models.BioentryQualifierValue import BioentryQualifierValue
 from django.http import JsonResponse
 from django.http import Http404
@@ -165,28 +176,35 @@ class ProteinSearchSuggestionsView(View):
                 )
             )
 
-        # Name matches first, then gene, then description; exact before
-        # prefix before substring within each.
+        gene_value = Subquery(
+            BioentryQualifierValue.objects.filter(
+                bioentry=OuterRef("pk"), term__identifier="gene"
+            ).values("value")[:1]
+        )
+
+        # Exact match first, then prefix, then substring; a gene name beats
+        # an accession that merely contains the text, and a description
+        # match comes last. Ties go by gene name, then description.
         suggestions = (
             Bioentry.objects.filter(biodatabase__name=assembly_name + Biodatabase.PROT_POSTFIX)
-            .annotate(gene_hit=gene_match(value__icontains=query))
+            .annotate(gene_hit=gene_match(value__icontains=query), gene_name=gene_value)
             .filter(
                 Q(accession__icontains=query) | Q(description__icontains=query) | Q(gene_hit=True)
             )
             .annotate(
                 match_rank=Case(
                     When(accession__iexact=query, then=Value(0)),
-                    When(accession__istartswith=query, then=Value(1)),
-                    When(accession__icontains=query, then=Value(2)),
-                    When(gene_match(value__iexact=query), then=Value(3)),
-                    When(gene_match(value__istartswith=query), then=Value(4)),
+                    When(gene_match(value__iexact=query), then=Value(1)),
+                    When(accession__istartswith=query, then=Value(2)),
+                    When(gene_match(value__istartswith=query), then=Value(3)),
+                    When(accession__icontains=query, then=Value(4)),
                     When(gene_hit=True, then=Value(5)),
                     default=Value(6),
                     output_field=IntegerField(),
                 )
             )
-            .order_by("match_rank", "accession")
-            .values("bioentry_id", "accession", "description")[:limit]
+            .order_by("match_rank", "gene_name", "description", "accession")
+            .values("bioentry_id", "accession", "description", "gene_name")[:limit]
         )
 
         results = []
@@ -203,21 +221,10 @@ class ProteinSearchSuggestionsView(View):
                 {
                     "accession": accession,
                     "description": description,
-                    "gene": "",
+                    "gene": (item.get("gene_name") or "").strip(),
                     "url": reverse("tpwebapp:protein", kwargs={"protein_id": item["bioentry_id"]}),
                 }
             )
-
-        if results:
-            gene_map = dict(
-                BioentryQualifierValue.objects.filter(
-                    bioentry__biodatabase__name=assembly_name + Biodatabase.PROT_POSTFIX,
-                    bioentry__accession__in=[r["accession"] for r in results],
-                    term__identifier="gene",
-                ).values_list("bioentry__accession", "value")
-            )
-            for r in results:
-                r["gene"] = gene_map.get(r["accession"], "")
 
         return JsonResponse({"results": results})
 

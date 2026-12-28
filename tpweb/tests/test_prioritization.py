@@ -44,7 +44,7 @@ class PrioritizationTests(SimpleTestCase):
             [(g["key"], g["verdict"]) for g in result["groups"]],
             [
                 ("essentiality", "Not essential"),
-                ("conservation", "Core gene"),
+                ("conservation", "Core: True"),
                 ("off_target", "Low risk"),
             ],
         )
