@@ -38,7 +38,13 @@
             var hasRoleOption = Array.prototype.some.call(roleSelect.options, function (option) {
                 return option.value === currentRole;
             });
-            if (hasRoleOption) roleSelect.value = currentRole;
+            if (hasRoleOption) {
+                roleSelect.value = currentRole;
+                // custom-select.js draws the visible dropdown and only
+                // redraws on change, so setting .value alone left it
+                // showing the first option (Basic).
+                roleSelect.dispatchEvent(new Event("change", { bubbles: true }));
+            }
 
             modal.classList.add("is-open");
             modal.setAttribute("aria-hidden", "false");
