@@ -381,6 +381,7 @@
     var tourName = "";
     var steps = [];
     var layer = null;
+    var savedRestoration = null;
     var pinTop = 0; // bottom of the bars pinned to the top, for the current step
     var spot = null;
     var card = null;
@@ -565,9 +566,13 @@
     // Without motion (or without the node) it just runs the action.
     async function demoClick(node, action, token) {
         if (!node || !present(node) || !motion()) { action(); return; }
-        if (!inView(node)) {
+        if (!inView(node) && !innerScroller(node)) {
+            var r0 = node.getBoundingClientRect();
+            await scrollPage(window.scrollY + r0.top - (pinnedBottom() + (window.innerHeight - pinnedBottom() - r0.height) / 2), token);
+            if (token !== run) return;
+        } else if (!inView(node)) {
             node.scrollIntoView({ block: "center", behavior: "smooth" });
-            await wait(480);
+            await wait(420);
             if (token !== run) return;
         }
         target = node;
@@ -731,7 +736,21 @@
         restoreTyped();
     }
 
+    // While a tour is running the browser must not put the page back where
+    // it was on the previous visit: the tour decides what is on screen.
+    function holdScroll(on) {
+        if (!("scrollRestoration" in history)) return;
+        if (on) {
+            if (savedRestoration === null) savedRestoration = history.scrollRestoration;
+            history.scrollRestoration = "manual";
+        } else if (savedRestoration !== null) {
+            history.scrollRestoration = savedRestoration;
+            savedRestoration = null;
+        }
+    }
+
     function end() {
+        holdScroll(false);
         run += 1;
         busy = false;
         store("sessionStorage", STATE_KEY, null);
@@ -843,6 +862,7 @@
         tourName = name;
         steps = list;
         lastFocus = document.activeElement;
+        holdScroll(true);
         store("localStorage", SEEN_KEY, "1");
         var first = nearestOnPage(here, 1);
         if (first >= 0) show(first);
@@ -936,6 +956,11 @@
         if (step.before) step.before();
         await prepare(step, token);
         if (token !== run) return;
+        target = findTarget(step);
+        area = step.peek && step.peek.area ? document.querySelector(step.peek.area) : null;
+        if (area && !present(area)) area = null;
+        await bringIntoView(token);
+        if (token !== run) return;
         render(index, token, glideCard);
     }
 
@@ -983,7 +1008,6 @@
         actions.appendChild(focusBtn);
         inner.appendChild(actions);
 
-        if (target) bringIntoView();
         if (glideCard) {
             // Same card, new place: it slides along with the highlight.
             card.classList.add("is-gliding");
@@ -1074,6 +1098,35 @@
     // Scrolls so the highlight is whole and there is room for the card. A
     // target taller than the window starts right under the card, which sits
     // above it, instead of the card landing on top of the content.
+    // The page glides instead of jumping: ease-in-out, a little longer for a
+    // longer trip, and it gives way at once if the reader scrolls themselves.
+    function scrollPage(top, token) {
+        var max = Math.max(document.documentElement.scrollHeight - window.innerHeight, 0);
+        var to = Math.min(Math.max(top, 0), max);
+        var from = window.scrollY;
+        var delta = to - from;
+        if (Math.abs(delta) < 2) return Promise.resolve();
+        if (!motion()) { window.scrollTo(0, to); return Promise.resolve(); }
+        var span = Math.min(260 + Math.abs(delta) * 0.55, 820);
+        return new Promise(function (resolve) {
+            var started = null;
+            var last = from;
+            function frame(now) {
+                if (started === null) started = now;
+                if (token !== undefined && token !== run) { resolve(); return; }
+                // Someone grabbed the wheel: let them have it.
+                if (Math.abs(window.scrollY - last) > 2) { resolve(); return; }
+                var t = Math.min((now - started) / span, 1);
+                var eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+                last = Math.round(from + delta * eased);
+                window.scrollTo(0, last);
+                if (t < 1) window.requestAnimationFrame(frame);
+                else resolve();
+            }
+            window.requestAnimationFrame(frame);
+        });
+    }
+
     function innerScroller(node) {
         for (var n = node.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
             var oy = getComputedStyle(n).overflowY;
@@ -1082,34 +1135,67 @@
         return null;
     }
 
-    function bringIntoView() {
-        pinTop = pinnedBottom();
-        if (innerScroller(target)) {
-            // Inside a drawer or panel that scrolls on its own.
-            if (!inView(target)) target.scrollIntoView({ block: "center", behavior: motion() ? "smooth" : "auto" });
-            return;
-        }
+    // Where the page should sit so the highlight is whole and the card has
+    // room beside it. null when it already does.
+    function scrollTargetFor() {
         var r = rectOf();
         var vh = window.innerHeight;
         var vw = window.innerWidth;
         var topBar = pinTop;
         var phone = PHONE.matches;
-        var ch = card && !phone ? card.offsetHeight : 0;
-        var cw = card && !phone ? card.offsetWidth : 0;
+        var ch = card && !phone ? Math.max(card.offsetHeight, 150) : 0;
+        var cw = card && !phone ? Math.max(card.offsetWidth, 300) : 0;
         var h = r.bottom - r.top;
         var room = vh - topBar - 24;
         var need = ch + 40;
         var whole = r.top >= topBar + 12 && r.bottom <= vh - 24;
         var cardFits = phone || r.top - topBar >= need || vh - r.bottom >= need ||
             r.left - cw - 32 >= 0 || r.right + cw + 32 <= vw;
-        if (whole && cardFits) return;
+        if (whole && cardFits) return null;
         // Centered when there's room for the card above it; otherwise just
         // under the card, which then sits above (a tall target runs off the
         // bottom rather than the card covering it).
-        var desired = phone ? topBar + Math.max((room - h) / 2, 16) : topBar + Math.max((room - h) / 2, need);
+        var desired = phone
+            ? topBar + Math.max((room - h) / 2, 16)
+            : topBar + Math.max((room - h) / 2, need);
         var delta = r.top - desired;
-        if (Math.abs(delta) < 4) return;
-        window.scrollTo({ top: window.scrollY + delta, behavior: motion() ? "smooth" : "auto" });
+        if (Math.abs(delta) < 4) return null;
+        return window.scrollY + delta;
+    }
+
+    async function bringIntoView(token) {
+        if (!target) return;
+        pinTop = pinnedBottom();
+        if (innerScroller(target)) {
+            // Inside a drawer or panel that scrolls on its own.
+            if (!inView(target)) {
+                target.scrollIntoView({ block: "center", behavior: motion() ? "smooth" : "auto" });
+                await wait(motion() ? 380 : 0);
+            }
+            return;
+        }
+        // A page that just loaded is still settling: the browser restores
+        // the old scroll and sections slide into place, both of which move
+        // the target out from under us. Re-measure after each pass.
+        if (document.readyState !== "complete") {
+            await new Promise(function (resolve) {
+                window.addEventListener("load", resolve, { once: true });
+                window.setTimeout(resolve, 1200);
+            });
+            if (token !== undefined && token !== run) return;
+        }
+        var waits = [0, 140, 420];
+        for (var pass = 0; pass < waits.length; pass++) {
+            if (waits[pass]) await wait(waits[pass]);
+            if (token !== undefined && token !== run) return;
+            var to = scrollTargetFor();
+            if (to === null) {
+                if (pass === 0) continue;
+                return;
+            }
+            await scrollPage(to, token);
+            if (token !== undefined && token !== run) return;
+        }
     }
 
     function rectOf() {
@@ -1352,7 +1438,7 @@
         if (step && step.page === page) {
             lastFocus = document.activeElement;
             var i = nearestOnPage(saved.step, 1);
-            if (i >= 0) { show(i); return; }
+            if (i >= 0) { holdScroll(true); show(i); return; }
         }
         // Left the tour's path (another page or a dead end): stop quietly.
         return;
