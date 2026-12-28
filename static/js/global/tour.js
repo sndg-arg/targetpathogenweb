@@ -1070,9 +1070,9 @@
         target = findTarget(step);
         area = step.peek && step.peek.area ? document.querySelector(step.peek.area) : null;
         if (area && !present(area)) area = null;
-        await bringIntoView(token);
+        var moved = await bringIntoView(token);
         if (token !== run) return;
-        render(index, token, glideCard);
+        render(index, token, glideCard && !moved);
     }
 
     function render(index, token, glideCard) {
@@ -1295,7 +1295,18 @@
     }
 
     async function bringIntoView(token) {
-        if (!target) return;
+        if (!target) return false;
+        // Nothing rides along with a moving page: the card steps aside first
+        // and comes back once everything has stopped.
+        var moved = false;
+        async function stepAside() {
+            if (moved) return;
+            moved = true;
+            if (card && !card.classList.contains("is-hidden")) {
+                hideCard();
+                await wait(motion() ? 180 : 0);
+            }
+        }
         // A page that just loaded is still settling: fonts, images and the
         // sections' own entrance animations all move the target after the
         // first measurement, so measure again between passes and never
@@ -1305,42 +1316,53 @@
                 window.addEventListener("load", resolve, { once: true });
                 window.setTimeout(resolve, 1200);
             });
-            if (token !== undefined && token !== run) return;
+            if (token !== undefined && token !== run) return moved;
             await wait(120);
         }
         var waits = [0, 160, 420];
         for (var pass = 0; pass < waits.length; pass++) {
             if (waits[pass]) await wait(waits[pass]);
-            if (token !== undefined && token !== run) return;
-            if (!target || !present(target)) return;
+            if (token !== undefined && token !== run) return moved;
+            if (!target || !present(target)) return moved;
             pinTop = pinnedBottom();
             // A drawer or panel with its own scrollbar moves first; the page
             // itself always gets its turn right after, so a target inside one
             // can never be left half off screen.
             if (innerScroller(target) && !inView(target)) {
+                await stepAside();
+                if (token !== undefined && token !== run) return moved;
                 target.scrollIntoView({ block: "center", behavior: motion() ? "smooth" : "auto" });
                 await wait(motion() ? 380 : 0);
-                if (token !== undefined && token !== run) return;
+                if (token !== undefined && token !== run) return moved;
                 pinTop = pinnedBottom();
             }
-            if (inFixedLayer(target)) return;
+            if (inFixedLayer(target)) return moved;
             var to = scrollTargetFor();
             if (to === null) {
                 if (pass === 0) continue;
                 break;
             }
+            await stepAside();
+            if (token !== undefined && token !== run) return moved;
             await scrollPage(to, token);
-            if (token !== undefined && token !== run) return;
+            if (token !== undefined && token !== run) return moved;
         }
         // Everything the page was going to move has moved by now: one last
         // look before the card shows, so the reader never sees it land and
         // then shuffle.
         await wait(motion() ? 240 : 0);
-        if (token !== undefined && token !== run) return;
-        if (!target || !present(target) || inFixedLayer(target)) return;
+        if (token !== undefined && token !== run) return moved;
+        if (!target || !present(target) || inFixedLayer(target)) return moved;
         pinTop = pinnedBottom();
         var late = scrollTargetFor();
-        if (late !== null) await scrollPage(late, token);
+        if (late !== null) {
+            await stepAside();
+            if (token !== undefined && token !== run) return moved;
+            await scrollPage(late, token);
+            // A breath between the page stopping and the card arriving.
+            await wait(motion() ? 160 : 0);
+        }
+        return moved;
     }
 
     // One last look once everything has settled: if the page moved under the

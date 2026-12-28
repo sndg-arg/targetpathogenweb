@@ -80,11 +80,11 @@
     border: 1px solid var(--tp-color-border-soft);
     border-radius: var(--tp-radius-md);
     box-shadow: var(--tp-shadow-lg);
-    transition: opacity 140ms ease, visibility 0s linear 0s;
+    transition: opacity 180ms ease, visibility 0s linear 0s;
 }
 
 .tp-tour-card.is-in {
-    animation: tp-tour-in 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation: tp-tour-in 440ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* Same card, next step: it slides with the highlight; only the text fades. */
@@ -96,7 +96,7 @@
 }
 
 .tp-tour-inner {
-    animation: tp-tour-fade 260ms ease backwards;
+    animation: tp-tour-fade 320ms ease backwards;
 }
 
 /* The little arrow pointing at the highlight (side = where the card is). */
@@ -148,7 +148,7 @@
     visibility: hidden;
     pointer-events: none;
     animation: none;
-    transition: opacity 140ms ease, visibility 0s linear 140ms;
+    transition: opacity 180ms ease, visibility 0s linear 180ms;
 }
 
 .tp-tour-card.is-center {
@@ -458,8 +458,8 @@
 @keyframes tp-tour-in {
     from {
         opacity: 0;
-        translate: 0 8px;
-        scale: 0.98;
+        translate: 0 10px;
+        scale: 0.985;
     }
 }
 
