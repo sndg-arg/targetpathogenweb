@@ -6,7 +6,6 @@
  *   protein     protein page, section by section
  *   viewer      full 3D viewer
  *   metabolism  a genome's metabolic pathways
- *   human       Human Targets list and a human protein
  *   blast       BLAST form
  *   upload      genome upload
  *
@@ -51,8 +50,6 @@
     var COLUMNS = { open: "#open-columns-btn", close: "#close-columns-btn" };
     var SCORING = { open: "#open-formula-btn", close: "#close-formula-btn" };
 
-    var HUMAN_LIST = "human_target:human_protein_list";
-    var HUMAN_PROTEIN = "human_target:human_protein";
 
     var TOUR_INFO = [
         { name: "main", title: "The basics", text: "From the home page to a protein's page.", minutes: 2 },
@@ -60,7 +57,6 @@
         { name: "protein", title: "A protein, in detail", text: "Every section of a protein's page.", minutes: 3 },
         { name: "viewer", title: "The 3D viewer", text: "Structures, pockets, colors and downloads.", minutes: 2 },
         { name: "metabolism", title: "Metabolism", text: "A genome's pathways and their chokepoints.", minutes: 2 },
-        { name: "human", title: "Human targets", text: "The human proteome, protein by protein.", minutes: 2 },
         { name: "blast", title: "BLAST a sequence", text: "Find your sequence in our genomes.", minutes: 1 },
         { name: "upload", title: "Upload a genome", text: "Run the whole analysis on your own genome.", minutes: 1 }
     ];
@@ -156,7 +152,7 @@
             { page: "protein_list", target: "#filter-search-input", drawer: FILTERS, title: "Find a criterion",
               text: "Type what you're thinking of: human, essential, pocket, an EC number…",
               fill: "pocket", live: true, demo: true },
-            { page: "protein_list", target: "#drawer-filter-catalogue .filter-group", expand: "#drawer-filter-catalogue .filter-group",
+            { page: "protein_list", target: "#drawer-filter-catalogue .filter-group > summary", expand: "#drawer-filter-catalogue .filter-group",
               drawer: FILTERS, title: "Or browse by group",
               text: "Criteria are grouped by kind of evidence. Open a group to see what's in it." },
             { page: "protein_list", target: "#drawer-filter-catalogue .filter-group [data-filter-param]",
@@ -308,44 +304,6 @@
               text: "Where to next?" }
         ],
 
-        human: [
-            { page: HUMAN_LIST, target: ".proteins-hero", title: "Human proteins",
-              text: "The human proteome, with structures, ligands, drugs and diseases for each protein." },
-            { page: HUMAN_LIST, target: "#open-filters-btn", title: "Filters",
-              text: "Same as for bacteria: keep only what meets your criteria." },
-            { page: HUMAN_LIST, target: "#filter-search-input", drawer: FILTERS, title: "Find a criterion",
-              text: "Type what you're after: drug, disease, membrane…", fill: "drug", live: true, demo: true },
-            { page: HUMAN_LIST, target: "#open-columns-btn", title: "Columns",
-              text: "Choose which data the table shows." },
-            { page: HUMAN_LIST, target: "#human-proteins-table thead", title: "Sort by any column",
-              text: "Click a column title. Click it again to flip the order." },
-            { page: HUMAN_LIST, target: "#human-search-form .search-input", title: "Find one",
-              text: "Search by accession, gene or name. Let's try EGFR.",
-              fill: "EGFR", submit: "#human-search-form", nextLabel: "Search" },
-            { page: HUMAN_LIST, target: "#human-proteins-table tbody tr.protein-row", link: ".acc-col a", title: "Open it",
-              text: "Click the accession for its full page.", go: true, nextLabel: "Open it" },
-            { page: HUMAN_PROTEIN, target: "#section-overview", title: "A human protein",
-              text: "Name, gene and the key numbers." },
-            { page: HUMAN_PROTEIN, target: ".protein-glance", title: "At a glance",
-              text: "Structures, ligands, drugs and diseases. Each number jumps to its section." },
-            { page: HUMAN_PROTEIN, target: "#section-assessment", title: "Is it a good target?",
-              text: "What speaks for it and what against, in a few lines." },
-            { page: HUMAN_PROTEIN, target: "#section-pharmacology", title: "Drugs",
-              text: "Approved and investigational drugs that act on it." },
-            { page: HUMAN_PROTEIN, target: "#section-diseases", title: "Diseases",
-              text: "Diseases linked to it." },
-            { page: HUMAN_PROTEIN, target: "#section-structure", title: "3D structure",
-              text: "Experimental structures and predicted models, with their pockets." },
-            { page: HUMAN_PROTEIN, target: "#section-binders", title: "Ligands",
-              text: "Compounds measured on it or on similar proteins." },
-            { page: HUMAN_PROTEIN, target: "#section-expression", title: "Where it's expressed",
-              text: "Which tissues it's found in." },
-            { page: HUMAN_PROTEIN, target: "#section-pathways", title: "Pathways",
-              text: "The pathways it takes part in." },
-            { page: HUMAN_PROTEIN, title: "That's Human Targets",
-              text: "Where to next?" }
-        ],
-
         blast: [
             { page: "form", target: ".blast-hero", title: "BLAST",
               text: "Paste a sequence and find where it is in our genomes." },
@@ -391,6 +349,7 @@
     var tourName = "";
     var steps = [];
     var layer = null;
+    var pinTop = 0; // bottom of the bars pinned to the top, for the current step
     var spot = null;
     var card = null;
     var cursor = null;
@@ -461,7 +420,10 @@
     function present(node) {
         if (!node || !node.getClientRects().length) return false;
         var style = getComputedStyle(node);
-        return style.visibility !== "hidden" && style.display !== "none";
+        if (style.visibility === "hidden" || style.display === "none") return false;
+        // A closed <details> still gives its hidden content a box.
+        var closed = node.parentElement && node.parentElement.closest("details:not([open])");
+        return !closed || !!node.closest("summary");
     }
 
     function findTarget(step) {
@@ -980,13 +942,7 @@
         actions.appendChild(focusBtn);
         inner.appendChild(actions);
 
-        if (target) {
-            var rect = target.getBoundingClientRect();
-            var fits = rect.height < window.innerHeight * 0.6;
-            if (!inView(target)) {
-                target.scrollIntoView({ block: fits ? "center" : "start", behavior: motion() ? "smooth" : "auto" });
-            }
-        }
+        if (target) bringIntoView();
         if (glideCard) {
             // Same card, new place: it slides along with the highlight.
             card.classList.add("is-gliding");
@@ -1048,6 +1004,73 @@
         spot.classList.add("is-landing");
     }
 
+    // Bottom edge of whatever is pinned to the top of the window (the nav
+    // bar, a sticky section bar), so a highlight never hides under it.
+    function pinnedBottom() {
+        var bottom = 0;
+        var x = Math.round(window.innerWidth / 2);
+        for (var y = 2; y < 240; y += 12) {
+            var node = document.elementsFromPoint(x, y).filter(function (n) {
+                return !(n.closest && n.closest(".tp-tour-layer, .tp-tour-card, .tp-tour-cursor, .tp-tour-ripple"));
+            })[0];
+            var pinned = false;
+            for (var n = node; n && n !== document.body; n = n.parentElement) {
+                var pos = getComputedStyle(n).position;
+                if (pos === "fixed" || pos === "sticky") { pinned = n; break; }
+            }
+            if (!pinned) break;
+            bottom = Math.max(bottom, pinned.getBoundingClientRect().bottom);
+        }
+        // Bars that only stick once the page scrolls past them.
+        document.querySelectorAll(".tp-breadcrumb-bar, .quick-nav").forEach(function (bar) {
+            var style = getComputedStyle(bar);
+            if (style.position !== "sticky" || !bar.getClientRects().length) return;
+            bottom = Math.max(bottom, (parseFloat(style.top) || 0) + bar.offsetHeight);
+        });
+        return bottom;
+    }
+
+    // Scrolls so the highlight is whole and there is room for the card. A
+    // target taller than the window starts right under the card, which sits
+    // above it, instead of the card landing on top of the content.
+    function innerScroller(node) {
+        for (var n = node.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+            var oy = getComputedStyle(n).overflowY;
+            if ((oy === "auto" || oy === "scroll") && n.scrollHeight > n.clientHeight + 4) return n;
+        }
+        return null;
+    }
+
+    function bringIntoView() {
+        pinTop = pinnedBottom();
+        if (innerScroller(target)) {
+            // Inside a drawer or panel that scrolls on its own.
+            if (!inView(target)) target.scrollIntoView({ block: "center", behavior: motion() ? "smooth" : "auto" });
+            return;
+        }
+        var r = rectOf();
+        var vh = window.innerHeight;
+        var vw = window.innerWidth;
+        var topBar = pinTop;
+        var phone = PHONE.matches;
+        var ch = card && !phone ? card.offsetHeight : 0;
+        var cw = card && !phone ? card.offsetWidth : 0;
+        var h = r.bottom - r.top;
+        var room = vh - topBar - 24;
+        var need = ch + 40;
+        var whole = r.top >= topBar + 12 && r.bottom <= vh - 24;
+        var cardFits = phone || r.top - topBar >= need || vh - r.bottom >= need ||
+            r.left - cw - 32 >= 0 || r.right + cw + 32 <= vw;
+        if (whole && cardFits) return;
+        // Centered when there's room for the card above it; otherwise just
+        // under the card, which then sits above (a tall target runs off the
+        // bottom rather than the card covering it).
+        var desired = phone ? topBar + Math.max((room - h) / 2, 16) : topBar + Math.max((room - h) / 2, need);
+        var delta = r.top - desired;
+        if (Math.abs(delta) < 4) return;
+        window.scrollTo({ top: window.scrollY + delta, behavior: motion() ? "smooth" : "auto" });
+    }
+
     function rectOf() {
         var r = target.getBoundingClientRect();
         var box = { top: r.top, left: r.left, right: r.right, bottom: r.bottom };
@@ -1101,11 +1124,19 @@
         var x;
         var side = "";
         gap = 16;
-        if (bottom + gap + ch <= vh - gap) {
+        // In a side drawer the card goes on the page beside it, not on top
+        // of the drawer's own controls.
+        var panel = target.closest(".filters-drawer");
+        var pr = panel ? panel.getBoundingClientRect() : null;
+        if (pr && pr.left - gap - cw >= gap) {
+            y = Math.min(Math.max((r.top + r.bottom) / 2 - ch / 2, gap * 2), vh - ch - gap * 2);
+            x = pr.left - gap - cw;
+            side = "left";
+        } else if (bottom + gap + ch <= vh - gap) {
             y = bottom + gap;
             x = r.left;
             side = "below";
-        } else if (top - gap - ch >= gap) {
+        } else if (top - gap - ch >= pinTop + gap) {
             y = top - gap - ch;
             x = r.left;
             side = "above";
@@ -1258,6 +1289,11 @@
         });
         if (Object.keys(picked).length) store("sessionStorage", EXAMPLE_KEY, JSON.stringify(picked));
         params.delete("tour");
+        // Forms that carry the page's query along must not send it again
+        // (it would restart the tour on the next page).
+        document.querySelectorAll("form input[type='hidden']").forEach(function (input) {
+            if (input.name === "tour" || input.name.indexOf("tour_") === 0) input.remove();
+        });
         var query = params.toString();
         history.replaceState(null, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
         store("sessionStorage", STATE_KEY, null);

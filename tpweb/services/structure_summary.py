@@ -76,6 +76,21 @@ def _pdb_reference_rows():
     return _pdb_reference_rows_cache
 
 
+def pdb_ids_with_pockets(pdb_ids):
+    """The ids among `pdb_ids` that have at least one FPocket or P2Rank pocket."""
+    if not pdb_ids:
+        return set()
+    ref = _pdb_reference_rows()
+    return set(
+        PDBResidueSet.objects.filter(
+            pdb_id__in=list(pdb_ids),
+            residue_set__in=[ref["FPocketPocket"], ref["P2RankPocket"]],
+        )
+        .values_list("pdb_id", flat=True)
+        .distinct()
+    )
+
+
 # Druggability bands, same thresholds the pocket-card hints and the score-tag
 # coloring (protein-detail.js / structure.html decorateScoreTags) use.
 POCKET_SCORE_BANDS = {

@@ -10,7 +10,7 @@ from bioseq.io.BioIO import BioIO
 from bioseq.models.Biodatabase import Biodatabase
 from bioseq.models.Bioentry import Bioentry
 from tpweb.models.BioentryStructure import ExperimentalStructureXref
-from tpweb.services.structure_summary import pdb_structure
+from tpweb.services.structure_summary import pdb_ids_with_pockets, pdb_structure
 from tpweb.services.identical_sequences import identical_siblings_for_bioentry
 from tpweb.services.topology_diagram import build_topology_diagram
 from tpweb.services.human_offtarget_hits import human_homolog_row
@@ -46,6 +46,7 @@ from tpweb.services.structure_sources import (
     chain_selector as _chain_selector,
     summarize_structure_sources,
     sort_structures_by_preference as _sort_structures_by_preference,
+    structure_matches_identifier as _structure_matches_identifier,
     structure_toggle_label as _structure_toggle_label,
     PDB_MODEL_EXPERIMENTS as _PDB_MODEL_EXPERIMENTS,
 )
@@ -823,11 +824,24 @@ class ProteinView(View):
                 primary_link = curated_structures[0]
                 alt_link = next((s for s in structures if s.pdb_id != primary_link.pdb_id), None)
             elif experimental:
-                primary_link = experimental[0]
+                # Open on the crystal the druggability pocket comes from, so the
+                # pocket the summary quotes is the one in the viewer; failing
+                # that, on the best crystal that has pockets at all.
+                pocket_source = (selected_pocket_evidence or {}).get("fpocket", {}).get(
+                    "structure"
+                ) or (selected_pocket_evidence or {}).get("p2rank", {}).get("structure")
+                with_pockets = pdb_ids_with_pockets([s.pdb_id for s in experimental])
+                primary_link = next(
+                    (s for s in experimental if _structure_matches_identifier(s, pocket_source)),
+                    None,
+                ) or next(
+                    (s for s in experimental if s.pdb_id in with_pockets),
+                    experimental[0],
+                )
                 alt_link = (
                     predicted[0]
                     if predicted
-                    else (experimental[1] if len(experimental) > 1 else None)
+                    else next((s for s in experimental if s is not primary_link), None)
                 )
             else:
                 primary_link = predicted[0] if predicted else structures[0]

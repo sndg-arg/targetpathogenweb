@@ -1,10 +1,12 @@
 from urllib.parse import urlencode
 
 from django.conf import settings
+from django.db.models import Count
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.views import View
 
+from tpweb.models.Metabolism import MetabolicReaction
 from tpweb.services.assembly_workspace import cached_scored_proteins
 from tpweb.services.genomes import build_genomes_dto, build_genomes_queryset, safe_int
 
@@ -48,7 +50,6 @@ def pick_example_protein(scored_rows):
 PLAIN_TOUR_PAGES = {
     "blast": "tpwebapp:form",
     "upload": "tpwebapp:genome_upload",
-    "human": "human_target:human_protein_list",
 }
 GENOME_TOURS = {"main", "filters", "protein", "viewer", "metabolism"}
 
@@ -76,6 +77,25 @@ class TourStartView(View):
                 build_genomes_dto(build_genomes_queryset(user=request.user), user=request.user)
             )
             term = genome["slug"] if genome else ""
+        if name == "metabolism" and genome is not None:
+            # The metabolism tour needs pathways: the genome with the most
+            # reactions loaded, when the example has none.
+            reactions = dict(
+                MetabolicReaction.objects.values_list("genome_accession")
+                .annotate(n=Count("id"))
+                .values_list("genome_accession", "n")
+            )
+            if not reactions.get(genome["internal_name"]):
+                mapped = [
+                    candidate
+                    for candidate in build_genomes_dto(
+                        build_genomes_queryset(user=request.user), user=request.user
+                    )
+                    if reactions.get(candidate["internal_name"])
+                ]
+                if mapped:
+                    genome = max(mapped, key=lambda g: reactions[g["internal_name"]])
+                    term = genome["slug"]
         start = reverse("tpwebapp:index")
         if genome is None:
             params["tour"] = "main"
