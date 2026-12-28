@@ -69,6 +69,10 @@
         });
     }
 
+    function call(value) {
+        return typeof value === "function" ? value() : value;
+    }
+
     function example(key) {
         var data = readJSON("sessionStorage", EXAMPLE_KEY) || {};
         return data[key] || "";
@@ -82,6 +86,20 @@
             if (slug && url.slice(-slug.length - 1) === "/" + slug) return rows[i];
         }
         return document.querySelector(".genome-row:not(.is-failed):not(.is-incomplete):not(.is-processing)");
+    }
+
+    // The list can be empty: a filter the reader had applied, or an example
+    // protein that doesn't match their search. The step still has something to
+    // point at, and the tour jumps to the example protein instead of clicking.
+    function proteinRowOrList() {
+        return document.querySelector("#proteins_table tbody tr.protein-row") ||
+            document.querySelector("#protein-workspace");
+    }
+
+    function openProteinText() {
+        return document.querySelector("#proteins_table tbody tr.protein-row")
+            ? "Click the accession to see everything about it."
+            : "Nothing matches the filters you had on, so we'll open our example protein straight away.";
     }
 
     function firstPresent(selector) {
@@ -134,12 +152,16 @@
               text: "The full list is in here.", go: true, nextLabel: "Open the list" },
             { page: "protein_list", target: ".toolbar-workbench", title: "Filters, scoring and columns",
               text: "This bar is how you narrow and sort the list. There's a tour just for it." },
+            { page: "protein_list", target: ".filter-tray-clear-btn", title: "First, a clean slate",
+              text: "You had filters on from before. Let's clear them so the example protein shows up; your saved presets stay where they are.",
+              send: true, nextLabel: "Clear them" },
             { page: "protein_list", target: "#protein-search-input", title: "Know what you're after?",
               text: "Search by accession, gene name or description. Let's look up a protein with a bit of everything.",
               fill: function () { return example("accession"); },
               submit: "#protein-search-form", nextLabel: "Search" },
-            { page: "protein_list", target: "#proteins_table tbody tr.protein-row", link: ".acc-col a", title: "Open a protein",
-              text: "Click the accession to see everything about it.", go: true, nextLabel: "Open it" },
+            { page: "protein_list", target: proteinRowOrList, link: ".acc-col a", title: "Open a protein",
+              text: openProteinText, href: function () { return example("protein"); },
+              go: true, nextLabel: "Open it" },
             { page: "protein", target: ".protein-hero", title: "The protein's page",
               text: "What it is, and the key numbers. Each number jumps to the evidence that backs it." },
             { page: "protein", target: ".quick-nav", title: "Every section, one click away",
@@ -206,8 +228,9 @@
         ],
 
         protein: [
-            { page: "protein_list", target: "#proteins_table tbody tr.protein-row", link: ".acc-col a", title: "Pick a protein",
-              text: "Click an accession to open its page.", go: true, nextLabel: "Open it" },
+            { page: "protein_list", target: proteinRowOrList, link: ".acc-col a", title: "Pick a protein",
+              text: openProteinText, href: function () { return example("protein"); },
+              go: true, nextLabel: "Open it" },
             { page: "protein", target: ".protein-hero .tp-view-title", title: "What it is",
               text: "Name, gene and accession. The genome it belongs to is right above." },
             { page: "protein", target: ".protein-glance", title: "The key numbers",
@@ -399,6 +422,7 @@
     var pointer = null;
     var hand = null;
     var cursorTimer = null;
+    var trackTimer = null;
 
     function store(kind, key, value) {
         try {
@@ -535,6 +559,12 @@
         cursor.style.transitionDuration = ms + "ms, 200ms";
         cursor.style.transform = "translate(" + x + "px, " + y + "px)";
         pointer = { x: x, y: y };
+        if (Math.abs(dx) + Math.abs(dy) > 60) {
+            cursor.classList.add("is-moving");
+            window.setTimeout(function () {
+                if (cursor) cursor.classList.remove("is-moving");
+            }, Math.max(ms - 120, 80));
+        }
         await wait(ms + 40);
     }
 
@@ -659,6 +689,21 @@
 
     /* ── Layer, card, spotlight ───────────────────────────────────────── */
 
+    // While the page is scrolling or resizing, the cut-out has to stick to
+    // its element frame by frame: easing there reads as the highlight
+    // sliding off and catching up.
+    function track() {
+        if (!layer) return;
+        layer.classList.add("is-tracking");
+        if (card) card.classList.add("is-tracking");
+        window.clearTimeout(trackTimer);
+        trackTimer = window.setTimeout(function () {
+            if (layer) layer.classList.remove("is-tracking");
+            if (card) card.classList.remove("is-tracking");
+        }, 150);
+        place();
+    }
+
     function build() {
         if (layer) return;
         layer = el("div", "tp-tour-layer");
@@ -671,8 +716,8 @@
         card.setAttribute("aria-labelledby", "tp-tour-title");
         document.body.appendChild(layer);
         document.body.appendChild(card);
-        window.addEventListener("resize", place);
-        window.addEventListener("scroll", place, { passive: true, capture: true });
+        window.addEventListener("resize", track);
+        window.addEventListener("scroll", track, { passive: true, capture: true });
         document.addEventListener("keydown", onKey);
     }
 
@@ -680,8 +725,9 @@
         if (cursor) { cursor.remove(); cursor = null; }
         pointer = hand = null;
         if (!layer) return;
-        window.removeEventListener("resize", place);
-        window.removeEventListener("scroll", place, { capture: true });
+        window.clearTimeout(trackTimer);
+        window.removeEventListener("resize", track);
+        window.removeEventListener("scroll", track, { capture: true });
         document.removeEventListener("keydown", onKey);
         layer.remove();
         card.remove();
@@ -757,7 +803,24 @@
         current = -1;
         leaveStep();
         closeDrawer();
-        teardown();
+        if (!layer || !motion()) { teardown(); return; }
+        var going = layer;
+        var goingCard = card;
+        var goingCursor = cursor;
+        layer.classList.add("is-leaving");
+        card.classList.add("is-leaving");
+        if (cursor) cursor.classList.remove("is-visible");
+        window.removeEventListener("resize", track);
+        window.removeEventListener("scroll", track, { capture: true });
+        document.removeEventListener("keydown", onKey);
+        layer = spot = card = cursor = target = area = null;
+        pointer = hand = null;
+        window.setTimeout(function () {
+            going.remove();
+            goingCard.remove();
+            if (goingCursor) goingCursor.remove();
+        }, 220);
+        if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
     }
 
     function onKey(ev) {
@@ -803,6 +866,32 @@
         card.classList.add("is-in");
     }
 
+    // Rather than vanish when a step's target isn't on the page, say so.
+    function stopShort() {
+        if (!card) return;
+        card.innerHTML = "";
+        var inner = el("div", "tp-tour-inner");
+        var head = el("div", "tp-tour-head");
+        head.appendChild(el("span", "tp-tour-name", infoOf(tourName).title));
+        inner.appendChild(head);
+        inner.appendChild(el("h2", "tp-tour-title", "That's as far as we get here"));
+        inner.appendChild(el("p", "tp-tour-text",
+            "This page doesn't have the next thing to show. Start the tour again from About \u2192 Take the tour."));
+        var actions = el("div", "tp-tour-actions");
+        actions.appendChild(el("span", "tp-tour-spacer"));
+        actions.appendChild(button("Close", "primary", end));
+        inner.appendChild(actions);
+        card.appendChild(inner);
+        target = null;
+        layer.classList.add("is-centered");
+        card.removeAttribute("data-side");
+        card.classList.remove("is-hidden", "is-in", "is-top", "is-bottom");
+        card.style.top = card.style.left = "";
+        card.classList.add("is-center");
+        void card.offsetWidth;
+        card.classList.add("is-in");
+    }
+
     function navigate(href, nextIndex) {
         closeDrawer();
         saveState(nextIndex, true);
@@ -817,10 +906,30 @@
         if (step && step.go) {
             var link = target && (step.link ? target.querySelector(step.link) : target);
             var href = link && (link.getAttribute("href") || "");
+            // No link to click (an empty list): the stored example still gets
+            // the reader to the next page instead of cutting the tour short.
+            if (!href && step.href) href = call(step.href);
             if (href) {
                 busy = true;
                 hideCard();
-                await demoClick(link, function () { navigate(href, current + 1); }, token);
+                await demoClick(link && link.getAttribute("href") ? link : target, function () {
+                    navigate(href, current + 1);
+                }, token);
+                return;
+            }
+        }
+        // A plain POST control the tour presses for the reader (Clear all).
+        if (step && step.send && target) {
+            var sendForm = target.form || target.closest("form");
+            if (sendForm) {
+                busy = true;
+                hideCard();
+                await demoClick(target, function () {
+                    closeDrawer();
+                    saveState(current + 1, true);
+                    window.setTimeout(loading, 450);
+                    if (sendForm.requestSubmit) sendForm.requestSubmit(target); else sendForm.submit();
+                }, token);
                 return;
             }
         }
@@ -840,7 +949,7 @@
             }
         }
         var i = nearestOnPage(current + 1, 1);
-        if (i < 0) { end(); return; }
+        if (i < 0) { if (current < steps.length - 1) stopShort(); else end(); return; }
         show(i);
     }
 
