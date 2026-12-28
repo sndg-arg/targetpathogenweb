@@ -56,10 +56,18 @@
         { name: "filters", title: "Filters and scoring", text: "Narrow the protein list down and rank it your way.", minutes: 3 },
         { name: "protein", title: "A protein, in detail", text: "Every section of a protein's page.", minutes: 3 },
         { name: "viewer", title: "The 3D viewer", text: "Structures, pockets, colors and downloads.", minutes: 2 },
+        { name: "customdata", title: "Your own data", text: "Add your own columns to a genome and score with them.", minutes: 1, needs: "data-tour-own-data" },
         { name: "metabolism", title: "Metabolism", text: "A genome's pathways and their chokepoints.", minutes: 2 },
         { name: "blast", title: "BLAST a sequence", text: "Find your sequence in our genomes.", minutes: 1 },
         { name: "upload", title: "Upload a genome", text: "Run the whole analysis on your own genome.", minutes: 1 }
     ];
+
+    // Tours this user can take (some need a permission, flagged on <body>).
+    function available() {
+        return TOUR_INFO.filter(function (t) {
+            return !t.needs || document.body.hasAttribute(t.needs);
+        });
+    }
 
     function example(key) {
         var data = readJSON("sessionStorage", EXAMPLE_KEY) || {};
@@ -110,7 +118,7 @@
               text: "Every protein here belongs to a bacterial genome. This button lists them.",
               go: true, nextLabel: "Show me" },
             { page: "genomes_list", target: "#genomes-search-input", title: "Looking for one in particular?",
-              text: "Type the species, strain or accession. Let's look for Pseudomonas.",
+              text: function () { return "Type the species, strain or accession. Let's look for " + (example("search") || "Pseudomonas") + "."; },
               fill: function () { return example("search") || "Pseudomonas"; },
               submit: "#genomes-search-form", nextLabel: "Search" },
             { page: "genomes_list", target: exampleGenomeRow, link: ".genomes-name-main a", title: "Let's open this one",
@@ -121,7 +129,7 @@
             { page: "assembly", target: "#section-evidence", title: "What's been computed",
               text: "How many proteins have a structure, pockets, ligands or metabolic data. Hover a number to see what it counts." },
             { page: "assembly", target: "#section-targets", title: "A first shortlist",
-              text: "Our quick ranking of the most promising proteins. “How is this calculated?” shows the points." },
+              text: "Our quick ranking of the most promising proteins. “How is this calculated?” shows an example of the points system." },
             { page: "assembly", target: ".genome-hero-actions .tp-btn--primary", title: "Now, the proteins",
               text: "The full list is in here.", go: true, nextLabel: "Open the list" },
             { page: "protein_list", target: ".toolbar-workbench", title: "Filters, scoring and columns",
@@ -133,7 +141,7 @@
             { page: "protein_list", target: "#proteins_table tbody tr.protein-row", link: ".acc-col a", title: "Open a protein",
               text: "Click the accession to see everything about it.", go: true, nextLabel: "Open it" },
             { page: "protein", target: ".protein-hero", title: "The protein's page",
-              text: "What it is, and the key numbers. Each number jumps to its evidence." },
+              text: "What it is, and the key numbers. Each number jumps to the evidence that backs it." },
             { page: "protein", target: ".quick-nav", title: "Every section, one click away",
               text: "Prioritization, metabolism, 3D structure, ligands, sequence and annotations." },
             { page: "protein", target: "#section-structure", title: "3D structure",
@@ -203,7 +211,7 @@
             { page: "protein", target: ".protein-hero .tp-view-title", title: "What it is",
               text: "Name, gene and accession. The genome it belongs to is right above." },
             { page: "protein", target: ".protein-glance", title: "The key numbers",
-              text: "Pocket, ligands, off-target risk, essentiality, metabolism. Each one jumps to its evidence." },
+              text: "Pocket, ligands, off-target risk, essentiality, metabolism. Each one jumps to the evidence that backs it." },
             { page: "protein", target: ".quick-nav", title: "Jump to a section",
               text: "It stays at the top while you scroll." },
             { page: "protein", target: "#section-target-profile .ta-list", title: "Is it a good target?",
@@ -231,8 +239,10 @@
               text: "The strongest ligand found. Click the drawing to enlarge it, or open its page." },
             { page: "protein", target: "[data-binders-tabs]", title: "By source",
               text: "Measured on this protein, or on similar ones; from PDB, ChEMBL or ZINC." },
-            { page: "protein", target: "#section-sequence", title: "Sequence",
-              text: "The sequence and its domains. Copy it with one click." },
+            { page: "protein", target: "#section-sequence .section-head", title: "Sequence",
+              text: "The sequence and its domains, drawn along it." },
+            { page: "protein", target: "#copy-sequence-btn", point: true, title: "Copy it",
+              text: "This button copies the whole sequence, ready to paste into BLAST or any other tool." },
             { page: "protein", target: "#section-annotations", title: "Annotations",
               text: "Function, localization, GO terms and EC numbers." },
             { page: "protein", target: "#section-identical-sequences", title: "Other strains",
@@ -301,6 +311,28 @@
             { page: "genome_metabolism", target: ".metabolism-hero .genome-hero-actions a[href*='/network']", title: "Or as a network",
               text: "The pathways as a graph you can zoom and drag." },
             { page: "genome_metabolism", title: "That's metabolism",
+              text: "Where to next?" }
+        ],
+
+        customdata: [
+            { page: "protein_list", target: "#open-formula-btn", title: "Your own data",
+              text: "Have your own results for this genome, like an assay or another tool's score? You can add them as columns. It starts here." },
+            { page: "protein_list", target: ".scoring-mydata__action[href*='custom-evidence']", drawer: SCORING,
+              title: "Add my own data", text: "Upload a table and each column becomes something you can show, filter and score with.",
+              go: true, nextLabel: "Open it" },
+            { page: "customparam", target: ".customparam-hero", title: "Your columns, next to ours",
+              text: "What you upload here shows up in this genome's protein list." },
+            { page: "customparam", target: ".customparam-example", title: "The file",
+              text: "First a gene column with the protein accession, then one column per value. Numbers make a numeric column; text, a categorical one." },
+            { page: "customparam", target: fieldOf("id_tsv"), title: "Pick the file",
+              text: "A .tsv or .csv, one row per protein." },
+            { page: "customparam", target: ".customparam-visibility", title: "Who sees it",
+              text: "Only you, or everyone who can open this genome." },
+            { page: "customparam", target: "[data-customparam-description]", title: "Describe it",
+              text: "What the values measure and where they come from. Needed if you share it." },
+            { page: "customparam", target: ".customparam-form button[type='submit']", title: "Upload",
+              text: "Your columns then appear under Columns, in Filters (Custom) and in Make my own score." },
+            { page: "customparam", title: "That's your own data",
               text: "Where to next?" }
         ],
 
@@ -868,6 +900,15 @@
                 await wait(320);
             }
         }
+        if (step.point) {
+            // Only shows where it is: the cursor presses it, nothing runs.
+            var spotOn = findTarget(step);
+            if (spotOn && present(spotOn)) {
+                await demoClick(spotOn, function () {}, token);
+                if (token !== run) return;
+                await wait(160);
+            }
+        }
     }
 
     // Whether the step opens something first (then the card steps aside for
@@ -878,7 +919,7 @@
             var details = document.querySelector(step.expand);
             if (details && !details.open) return true;
         }
-        return !!(step.peek || peeked || step.before);
+        return !!(step.peek || peeked || step.before || step.point);
     }
 
     async function show(index) {
@@ -923,7 +964,7 @@
         var title = el("h2", "tp-tour-title", step.title);
         title.id = "tp-tour-title";
         inner.appendChild(title);
-        inner.appendChild(el("p", "tp-tour-text", step.text));
+        inner.appendChild(el("p", "tp-tour-text", typeof step.text === "function" ? step.text() : step.text));
 
         var actions = el("div", "tp-tour-actions");
         var focusBtn;
@@ -984,7 +1025,7 @@
 
     function suggestions() {
         var done = doneTours();
-        var others = TOUR_INFO.filter(function (t) { return t.name !== tourName; });
+        var others = available().filter(function (t) { return t.name !== tourName; });
         others.sort(function (a, b) { return (done.indexOf(a.name) >= 0) - (done.indexOf(b.name) >= 0); });
         var list = el("div", "tp-tour-choices");
         others.slice(0, 3).forEach(function (t) {
@@ -1198,22 +1239,23 @@
         title.id = "tp-tour-picker-title";
         box.appendChild(title);
         box.appendChild(el("p", "tp-tour-text", "Short walkthroughs on the real pages. Pick one."));
-        var finished = TOUR_INFO.filter(function (t) { return done.indexOf(t.name) >= 0; }).length;
+        var tours = available();
+        var finished = tours.filter(function (t) { return done.indexOf(t.name) >= 0; }).length;
         var overall = el("div", "tp-tour-overall");
         var overallBar = el("div", "tp-tour-progress");
         var overallFill = el("span");
         overallFill.style.width = "0%";
         overallBar.appendChild(overallFill);
         overall.appendChild(overallBar);
-        overall.appendChild(el("span", "tp-tour-overall-label", finished + " of " + TOUR_INFO.length + " done"));
+        overall.appendChild(el("span", "tp-tour-overall-label", finished + " of " + tours.length + " done"));
         box.appendChild(overall);
         window.requestAnimationFrame(function () {
             window.requestAnimationFrame(function () {
-                overallFill.style.width = Math.round((finished / TOUR_INFO.length) * 100) + "%";
+                overallFill.style.width = Math.round((finished / tours.length) * 100) + "%";
             });
         });
         var list = el("div", "tp-tour-pick-list");
-        TOUR_INFO.forEach(function (t) {
+        tours.forEach(function (t) {
             var row = el("button", "tp-tour-pick" + (t.name === "main" ? " is-first" : ""));
             row.type = "button";
             var copy = el("span", "tp-tour-pick-copy");

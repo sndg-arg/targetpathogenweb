@@ -1878,7 +1878,7 @@
     {# Phone layer (<= 720px), last so it wins: see the file header. #}
     <link rel="stylesheet" href="{% static 'css/components/mobile.css' %}?v=20261203-mobile7">
 </head>
-<body class="{% block body_class %}{% endblock %}" data-view-name="{{ request.resolver_match.view_name }}" data-tour-start-url="{% url 'tpwebapp:tour' %}">
+<body class="{% block body_class %}{% endblock %}" data-view-name="{{ request.resolver_match.view_name }}" data-tour-start-url="{% url 'tpwebapp:tour' %}"{% if perms.tpweb.can_manage_custom_params %} data-tour-own-data{% endif %}>
 <div id="tp-page-loader" class="tp-page-loader" role="status" aria-live="polite" aria-hidden="true">
     <div class="tp-page-loader-card">
         <div class="tp-page-loader-head">
@@ -2350,6 +2350,6 @@
 {% endblock %}
 <script src="{% static 'js/global/page-chrome-init.js' %}?v=20261204-mobile2"></script>
 <script src="{% static 'js/global/tp-motion.js' %}?v=20261026-quiet"></script>
-<script src="{% static 'js/global/tour.js' %}?v=20261228-live"></script>
+<script src="{% static 'js/global/tour.js' %}?v=20261228-sol"></script>
 </body>
 </html>

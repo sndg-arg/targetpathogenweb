@@ -51,13 +51,15 @@ PLAIN_TOUR_PAGES = {
     "blast": "tpwebapp:form",
     "upload": "tpwebapp:genome_upload",
 }
-GENOME_TOURS = {"main", "filters", "protein", "viewer", "metabolism"}
+GENOME_TOURS = {"main", "filters", "protein", "viewer", "metabolism", "customdata"}
 
 
 class TourStartView(View):
     """/tour?t=<name>: starts an onboarding tour (static/js/global/tour.js)
-    on its first page, with the example it walks through: a genome matching
-    settings.TPW_TOUR_GENOME_SEARCH (Pseudomonas) and its most complete
+    on its first page, with the example it walks through: a curated genome
+    matching settings.TPW_TOUR_FULL_GENOME_SEARCH (Klebsiella) when the user
+    can open one, else one matching TPW_TOUR_GENOME_SEARCH (Pseudomonas); and
+    its most complete
     protein, so every section of the protein page has something to show.
     Without t, the main tour from the home page."""
 
@@ -69,9 +71,23 @@ class TourStartView(View):
         if name in PLAIN_TOUR_PAGES:
             return redirect(reverse(PLAIN_TOUR_PAGES[name]) + "?" + urlencode(params))
 
-        term = getattr(settings, "TPW_TOUR_GENOME_SEARCH", "Pseudomonas")
-        genomes = build_genomes_queryset(user=request.user, search_query=term)
-        genome = pick_example_genome(build_genomes_dto(genomes, user=request.user))
+        # The curated genome when this user can open it, else the public example.
+        term = getattr(settings, "TPW_TOUR_FULL_GENOME_SEARCH", "")
+        genome = None
+        if term:
+            curated = [
+                candidate
+                for candidate in build_genomes_dto(
+                    build_genomes_queryset(user=request.user, search_query=term),
+                    user=request.user,
+                )
+                if candidate.get("has_curated_data")
+            ]
+            genome = pick_example_genome(curated)
+        if genome is None:
+            term = getattr(settings, "TPW_TOUR_GENOME_SEARCH", "Pseudomonas")
+            genomes = build_genomes_queryset(user=request.user, search_query=term)
+            genome = pick_example_genome(build_genomes_dto(genomes, user=request.user))
         if genome is None:
             genome = pick_example_genome(
                 build_genomes_dto(build_genomes_queryset(user=request.user), user=request.user)
@@ -113,7 +129,7 @@ class TourStartView(View):
             protein_url = reverse("tpwebapp:protein", args=[protein["bioentry_id"]])
             params.update({"tour_accession": protein["accession"], "tour_protein": protein_url})
 
-        if name == "filters":
+        if name in ("filters", "customdata"):
             start = proteins_url
         elif name in ("protein", "viewer"):
             start = protein_url or proteins_url

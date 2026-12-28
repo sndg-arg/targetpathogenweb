@@ -299,6 +299,9 @@ ACCOUNT_ADAPTER = "tpweb.adapters.AccountAdapters.AccountAdapter"
 TPW_BLOCKED_SIGNUP_DOMAINS = env.list("TPW_BLOCKED_SIGNUP_DOMAINS", default=["formtests.info"])
 # The onboarding tour (/tour) walks through the first genome this search finds.
 TPW_TOUR_GENOME_SEARCH = env("TPW_TOUR_GENOME_SEARCH", default="Pseudomonas")
+# ...unless the user can open a curated genome matching this one (pockets and
+# imported columns on it): then the tour uses that, the most complete example.
+TPW_TOUR_FULL_GENOME_SEARCH = env("TPW_TOUR_FULL_GENOME_SEARCH", default="Klebsiella")
 # https://django-allauth.readthedocs.io/en/latest/forms.html
 ACCOUNT_FORMS = {"signup": "tpweb.forms.UserSignupForm"}
 # https://django-allauth.readthedocs.io/en/latest/configuration.html
