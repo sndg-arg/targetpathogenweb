@@ -26,8 +26,10 @@
  *   drawer  {open, close}: opened before the step, closed when the tour
  *           leaves it
  *   expand  a <details> to open before the step
- *   peek    {open, close?, area}: a menu or dialog opened for this step only;
- *           `area` is added to the highlight
+ *   peek    {open, close?, area?, pressed?}: a menu, dialog or toggle opened
+ *           for this step only; `area` is added to the highlight, `pressed`
+ *           for a toggle button (aria-pressed)
+ *   drag    an item the cursor picks up, moves and puts back (only shown)
  *   before  run before the step
  * The last step of a tour suggests others.
  *
@@ -172,7 +174,8 @@
               text: "The filters in use. Remove one with its ×, or copy a link to share this exact view." },
             { page: "protein_list", target: "#open-columns-btn", title: "Columns",
               text: "Choose which data the table shows." },
-            { page: "protein_list", target: "#columns-visible-list", drawer: COLUMNS, title: "Drag to reorder",
+            { page: "protein_list", target: "#columns-visible-list", drawer: COLUMNS,
+              drag: "#columns-visible-list [data-column-row]", title: "Drag to reorder",
               text: "Drag a column to move it, or hide it with the eye. More columns are listed below." },
             { page: "protein_list", target: ".tp-view-export-link", title: "Take it with you",
               text: "Download the current view as Excel, or a report you can save as PDF." },
@@ -253,7 +256,7 @@
               text: "Experimental structures and predicted models. Pick another one here." },
             { page: "structure", target: "#sv-overlay-picker", title: "Compare",
               text: "Show another structure on top of this one, or side by side." },
-            { page: "structure", target: "#sv-spin-btn", title: "Spin",
+            { page: "structure", target: "#sv-spin-btn", peek: { open: "#sv-spin-btn", pressed: true }, title: "Spin",
               text: "Turns it slowly so you can see all sides." },
             { page: "structure", target: "#sv-toolbar .sv-mode-group", title: "Cartoon or surface",
               text: "The backbone, or the molecular surface where pockets are easier to see." },
@@ -582,10 +585,54 @@
         var y = r.top + r.height / 2;
         await glide(x, y);
         if (token !== run) return;
+        pressNode(node);
         await press(x, y);
         if (token !== run) return;
         action();
         restCursor();
+    }
+
+    // The control itself gives a little under the cursor (buttons and
+    // links only, and only when nothing else transforms them).
+    function pressNode(node) {
+        if (!node.matches("button, a, summary, .tp-btn, [role='button']")) return;
+        if (getComputedStyle(node).transform !== "none") return;
+        node.classList.add("tp-tour-pressed");
+        window.setTimeout(function () { node.classList.remove("tp-tour-pressed"); }, 220);
+    }
+
+    // Picks `item` up, moves it two rows down and puts it back: only shown,
+    // the real order doesn't change.
+    async function demoDrag(item, token) {
+        if (!item || !present(item) || !motion()) return;
+        var r = item.getBoundingClientRect();
+        var x = r.left + Math.min(28, r.width / 2);
+        var y = r.top + r.height / 2;
+        await glide(x, y);
+        if (token !== run) return;
+        cursor.classList.add("is-pressing", "is-grabbing");
+        item.classList.add("tp-tour-lifted");
+        await wait(160);
+        var dy = Math.round(Math.min(r.height * 2.2, 120));
+        var ms = 720;
+        item.style.transition = "transform " + ms + "ms cubic-bezier(0.65, 0, 0.35, 1), box-shadow 180ms ease";
+        item.style.transform = "translateY(" + dy + "px)";
+        cursor.style.transitionDuration = ms + "ms, 200ms";
+        cursor.style.transform = "translate(" + x + "px, " + (y + dy) + "px)";
+        await wait(ms + 260);
+        if (token !== run) { dropDrag(item); return; }
+        item.style.transform = "";
+        cursor.style.transform = "translate(" + x + "px, " + y + "px)";
+        await wait(ms);
+        dropDrag(item);
+        pointer = { x: x, y: y };
+        restCursor();
+    }
+
+    function dropDrag(item) {
+        item.classList.remove("tp-tour-lifted");
+        item.style.transition = item.style.transform = "";
+        if (cursor) cursor.classList.remove("is-pressing", "is-grabbing");
     }
 
     async function typeInto(input, value, live, token) {
@@ -671,7 +718,7 @@
             if (close && present(close)) close.click();
         } else if (details) {
             details.open = false;
-        } else if (opener && opener.getAttribute("aria-expanded") === "true") {
+        } else if (opener && (opener.getAttribute("aria-expanded") === "true" || opener.getAttribute("aria-pressed") === "true")) {
             opener.click();
         } else if (opener && spec.area && present(document.querySelector(spec.area))) {
             opener.click();
@@ -715,9 +762,38 @@
         return -1;
     }
 
+    // The next page can take a while: say so instead of a dead screen.
+    function loading() {
+        if (!card) return;
+        card.innerHTML = "";
+        var inner = el("div", "tp-tour-inner");
+        var head = el("div", "tp-tour-head");
+        head.appendChild(el("span", "tp-tour-name", infoOf(tourName).title));
+        inner.appendChild(head);
+        var bar = el("div", "tp-tour-progress is-loading");
+        bar.appendChild(el("span"));
+        inner.appendChild(bar);
+        inner.appendChild(el("h2", "tp-tour-title", "Opening the page…"));
+        inner.appendChild(el("p", "tp-tour-text", "It can take a few seconds. The tour picks up where it left off."));
+        var actions = el("div", "tp-tour-actions");
+        actions.appendChild(el("span", "tp-tour-spacer"));
+        actions.appendChild(button("Stop the tour", "ghost", end));
+        inner.appendChild(actions);
+        card.appendChild(inner);
+        target = null;
+        layer.classList.add("is-centered");
+        card.removeAttribute("data-side");
+        card.classList.remove("is-hidden", "is-in", "is-top", "is-bottom");
+        card.style.top = card.style.left = "";
+        card.classList.add("is-center");
+        void card.offsetWidth;
+        card.classList.add("is-in");
+    }
+
     function navigate(href, nextIndex) {
         closeDrawer();
         saveState(nextIndex, true);
+        window.setTimeout(loading, 450);
         window.location.href = href;
     }
 
@@ -744,6 +820,7 @@
                 await demoClick(send && present(send) ? send : target, function () {
                     closeDrawer();
                     saveState(current + 1, true);
+                    window.setTimeout(loading, 450);
                     if (form.requestSubmit) form.requestSubmit(); else form.submit();
                 }, token);
                 return;
@@ -819,7 +896,10 @@
         if (step.peek) {
             var shown = step.peek.area && document.querySelector(step.peek.area);
             var trigger = document.querySelector(step.peek.open);
-            if (trigger && present(trigger) && !(shown && present(shown))) {
+            var already = step.peek.pressed
+                ? trigger && trigger.getAttribute("aria-pressed") === "true"
+                : shown && present(shown);
+            if (trigger && present(trigger) && !already) {
                 await demoClick(trigger, function () { trigger.click(); }, token);
                 if (token !== run) return;
                 peeked = step.peek;
@@ -828,22 +908,35 @@
         }
     }
 
+    // Whether the step opens something first (then the card steps aside for
+    // the cursor) or the card can just glide to the next spot.
+    function willAct(step) {
+        if ((openDrawer || null) !== (step.drawer || null)) return true;
+        if (step.expand) {
+            var details = document.querySelector(step.expand);
+            if (details && !details.open) return true;
+        }
+        return !!(step.peek || peeked || step.before);
+    }
+
     async function show(index) {
         build();
         var token = ++run;
         busy = true;
         current = index;
         saveState(index);
-        hideCard();
-        leaveStep();
         var step = steps[index];
+        var glideCard = !willAct(step) && !PHONE.matches && motion() && card &&
+            !card.classList.contains("is-hidden") && !card.classList.contains("is-center") && !!findTarget(step);
+        if (!glideCard) hideCard();
+        leaveStep();
         if (step.before) step.before();
         await prepare(step, token);
         if (token !== run) return;
-        render(index, token);
+        render(index, token, glideCard);
     }
 
-    function render(index, token) {
+    function render(index, token, glideCard) {
         if (!card || token !== run) return;
         var step = steps[index];
         var isLast = index === steps.length - 1;
@@ -853,25 +946,28 @@
         layer.classList.toggle("is-centered", !target);
 
         card.innerHTML = "";
+        card.appendChild(el("span", "tp-tour-arrow"));
+        var inner = el("div", "tp-tour-inner");
+        card.appendChild(inner);
         var head = el("div", "tp-tour-head");
         head.appendChild(el("span", "tp-tour-name", infoOf(tourName).title));
         head.appendChild(el("span", "tp-tour-count", (index + 1) + " / " + steps.length));
-        card.appendChild(head);
+        inner.appendChild(head);
         var bar = el("div", "tp-tour-progress");
         var fill = el("span");
         fill.style.width = Math.round((index / steps.length) * 100) + "%";
         bar.appendChild(fill);
-        card.appendChild(bar);
+        inner.appendChild(bar);
         var title = el("h2", "tp-tour-title", step.title);
         title.id = "tp-tour-title";
-        card.appendChild(title);
-        card.appendChild(el("p", "tp-tour-text", step.text));
+        inner.appendChild(title);
+        inner.appendChild(el("p", "tp-tour-text", step.text));
 
         var actions = el("div", "tp-tour-actions");
         var focusBtn;
         if (isLast) {
             markDone(tourName);
-            card.appendChild(suggestions());
+            inner.appendChild(suggestions());
             actions.appendChild(button("All tours", "ghost", function () { end(); openPicker(); }));
             actions.appendChild(el("span", "tp-tour-spacer"));
             focusBtn = button("Done", "primary", end);
@@ -882,7 +978,7 @@
             focusBtn = button(step.nextLabel ? step.nextLabel + " →" : "Next", "primary", next);
         }
         actions.appendChild(focusBtn);
-        card.appendChild(actions);
+        inner.appendChild(actions);
 
         if (target) {
             var rect = target.getBoundingClientRect();
@@ -891,16 +987,29 @@
                 target.scrollIntoView({ block: fits ? "center" : "start", behavior: motion() ? "smooth" : "auto" });
             }
         }
-        card.classList.remove("is-hidden", "is-in");
-        place();
-        land();
-        void card.offsetWidth;
-        card.classList.add("is-in");
-        window.requestAnimationFrame(function () {
-            fill.style.width = Math.round(((index + 1) / steps.length) * 100) + "%";
-        });
+        if (glideCard) {
+            // Same card, new place: it slides along with the highlight.
+            card.classList.add("is-gliding");
+            window.setTimeout(function () { if (card) card.classList.remove("is-gliding"); }, 480);
+            place();
+            land();
+        } else {
+            card.classList.remove("is-hidden", "is-in");
+            place();
+            land();
+            void card.offsetWidth;
+            card.classList.add("is-in");
+        }
+        void fill.offsetWidth;
+        fill.style.width = Math.round(((index + 1) / steps.length) * 100) + "%";
         focusBtn.focus({ preventScroll: true });
         busy = false;
+
+        if (step.drag) {
+            window.setTimeout(function () {
+                if (token === run) demoDrag(firstPresent(step.drag), token);
+            }, 520);
+        }
 
         if (step.fill && target) {
             var value = typeof step.fill === "function" ? step.fill() : step.fill;
@@ -961,6 +1070,7 @@
         if (!target) {
             spot.style.cssText = "";
             card.style.top = card.style.left = "";
+            card.removeAttribute("data-side");
             card.classList.remove("is-top", "is-bottom");
             card.classList.add("is-center");
             return;
@@ -980,6 +1090,7 @@
         if (PHONE.matches) {
             // Full-width card at the edge away from the target (the thumb
             // bar sits at the bottom).
+            card.removeAttribute("data-side");
             card.style.top = card.style.left = "";
             card.classList.add((r.top + r.bottom) / 2 > vh / 2 ? "is-top" : "is-bottom");
             return;
@@ -988,25 +1099,44 @@
         var ch = card.offsetHeight;
         var y;
         var x;
+        var side = "";
+        gap = 16;
         if (bottom + gap + ch <= vh - gap) {
             y = bottom + gap;
             x = r.left;
+            side = "below";
         } else if (top - gap - ch >= gap) {
             y = top - gap - ch;
             x = r.left;
+            side = "above";
         } else if (r.left - gap - cw >= gap) {
             // A tall target (a drawer, a whole section): beside it.
             y = Math.min(Math.max(r.top, gap * 2), vh - ch - gap * 2);
             x = r.left - gap - cw;
+            side = "left";
         } else if (r.right + gap + cw <= vw - gap) {
             y = Math.min(Math.max(r.top, gap * 2), vh - ch - gap * 2);
             x = r.right + gap;
+            side = "right";
         } else {
             y = vh - ch - gap * 2;
             x = r.left;
         }
+        x = Math.min(Math.max(x, gap * 2), vw - cw - gap * 2);
         card.style.top = y + "px";
-        card.style.left = Math.min(Math.max(x, gap * 2), vw - cw - gap * 2) + "px";
+        card.style.left = x + "px";
+        // The little arrow points at the middle of what's highlighted.
+        var visTop = Math.max(r.top, 0);
+        var visBottom = Math.min(r.bottom, vh);
+        if (side === "below" || side === "above") {
+            var ax = Math.min(Math.max((r.left + Math.min(r.right, vw)) / 2 - x, 22), cw - 22);
+            card.style.setProperty("--tp-tour-arrow", ax + "px");
+        } else if (side) {
+            var ay = Math.min(Math.max((visTop + visBottom) / 2 - y, 22), ch - 22);
+            card.style.setProperty("--tp-tour-arrow", ay + "px");
+        }
+        if (side) card.setAttribute("data-side", side);
+        else card.removeAttribute("data-side");
     }
 
     /* ── Picker: every tour, in one place ─────────────────────────────── */
@@ -1037,12 +1167,28 @@
         title.id = "tp-tour-picker-title";
         box.appendChild(title);
         box.appendChild(el("p", "tp-tour-text", "Short walkthroughs on the real pages. Pick one."));
+        var finished = TOUR_INFO.filter(function (t) { return done.indexOf(t.name) >= 0; }).length;
+        var overall = el("div", "tp-tour-overall");
+        var overallBar = el("div", "tp-tour-progress");
+        var overallFill = el("span");
+        overallFill.style.width = "0%";
+        overallBar.appendChild(overallFill);
+        overall.appendChild(overallBar);
+        overall.appendChild(el("span", "tp-tour-overall-label", finished + " of " + TOUR_INFO.length + " done"));
+        box.appendChild(overall);
+        window.requestAnimationFrame(function () {
+            window.requestAnimationFrame(function () {
+                overallFill.style.width = Math.round((finished / TOUR_INFO.length) * 100) + "%";
+            });
+        });
         var list = el("div", "tp-tour-pick-list");
         TOUR_INFO.forEach(function (t) {
-            var row = el("button", "tp-tour-pick");
+            var row = el("button", "tp-tour-pick" + (t.name === "main" ? " is-first" : ""));
             row.type = "button";
             var copy = el("span", "tp-tour-pick-copy");
-            copy.appendChild(el("span", "tp-tour-pick-title", t.title));
+            var name = el("span", "tp-tour-pick-title", t.title);
+            if (t.name === "main" && done.indexOf("main") < 0) name.appendChild(el("span", "tp-tour-pick-badge", "Start here"));
+            copy.appendChild(name);
             copy.appendChild(el("span", "tp-tour-pick-text", t.text));
             row.appendChild(copy);
             var isDone = done.indexOf(t.name) >= 0;
@@ -1121,7 +1267,7 @@
 
     var saved = readJSON("sessionStorage", STATE_KEY);
     store("sessionStorage", STATE_KEY, null);
-    if (saved && TOURS[saved.name] && saved.at && Date.now() - saved.at < 60000) {
+    if (saved && TOURS[saved.name] && saved.at && Date.now() - saved.at < 180000) {
         tourName = saved.name;
         steps = TOURS[saved.name];
         var step = steps[saved.step];
